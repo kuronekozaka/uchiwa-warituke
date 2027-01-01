@@ -111,6 +111,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 .fig .cap{display:grid;justify-items:center;gap:2px}
 .fig .cap b{font-size:13px;font-weight:600}
 .fig .cap span{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.item-main img{width:64px;height:44px;object-fit:cover;background:#363431;border-radius:4px;flex-shrink:0}
 .add{padding:12px 16px 0}
 .add summary{font-size:15px;cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-weight:600}
 .add-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:4px 0 8px}
@@ -139,7 +140,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 <body>
 <div class="app">
   <header>
-    <h1>うちわ割付</h1>
+    <button id="projBtn" class="btn btn-ghost" style="padding:0 4px;font-size:16px;font-weight:700">作ったうちわ ▾</button>
     <span style="display:flex;gap:8px">
       <button id="changeImgBtn" class="btn">画像を変更</button>
       <button id="pdfBtn" class="btn btn-primary" disabled>PDFを作る</button>
@@ -233,6 +234,23 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
     <input id="phRulerMm" class="size-input num" type="number" inputmode="decimal" value="100" style="width:90px;height:auto">mm</label>
 </dialog>
 
+<dialog class="sheet" id="projSheet" aria-labelledby="projTitle">
+  <form method="dialog" class="sheet-head">
+    <h2 id="projTitle">作ったうちわ</h2>
+    <button class="btn btn-ghost" value="close">閉じる</button>
+  </form>
+  <div class="sheet-body">
+    <div class="add-form" style="padding:12px 16px">
+      <label class="wide">名前<input id="projName" maxlength="30" placeholder="例：なお美さん 手を振って"></label>
+      <button class="btn" type="button" id="projOverwrite" hidden>上書き保存</button>
+      <button class="btn btn-primary" type="button" id="projSave">今の配置を新しく保存</button>
+      <p class="note" id="projMsg" role="status" style="grid-column:1 / -1;margin:0"></p>
+    </div>
+    <p class="group-title" id="projEmpty">まだ保存したうちわはありません</p>
+    <div id="projList"></div>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="exportSheet" aria-labelledby="exTitle">
   <form method="dialog" class="sheet-head">
     <h2 id="exTitle">PDFを作る</h2>
@@ -256,6 +274,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 
 /* ---------- 定数 ---------- */
 const MARGIN = 5;                 // コンビニ複合機で印刷されない周囲の幅（約5mm）
+const CAP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // APK内で動いているか
 const MM2PT = 72 / 25.4;
 const PREF_KEY = 'uchiwa-warituke:v1';
 const UCHIWA_PRESETS = [
@@ -447,10 +466,10 @@ const stage = $('stage');
 /* ---------- 表示の合わせ込み ---------- */
 function fitView() {
   const P = paperDims(), U = curUchiwa();
-  const b = bboxOf([...paperCorners(), ...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot)]);
+  const b = bboxOf([...paperCorners(), ...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot), ...(st.img ? corners(st.it.x, st.it.y, st.it.w, imgH(), st.it.rot) : [])]);
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
   if (!cw || !ch) return;
-  const padTop = 30 / 1, pad = 10;
+  const padTop = 36, pad = 24;
   const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
   const s = Math.max(0.05, Math.min((cw - pad * 2) / bw, (ch - pad - padTop) / bh));
   st.view = { s, ox: (cw - bw * s) / 2 - b.x0 * s, oy: padTop + (ch - pad - padTop - bh * s) / 2 - b.y0 * s };
@@ -458,7 +477,7 @@ function fitView() {
 }
 function uchiwaOutOfView() {
   const U = curUchiwa(), { s, ox, oy } = st.view;
-  const b = bboxOf([...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot), ...paperCorners()]);
+  const b = bboxOf([...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot), ...paperCorners(), ...(st.img ? corners(st.it.x, st.it.y, st.it.w, imgH(), st.it.rot) : [])]);
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
   return ox + b.x0 * s < 0 || oy + b.y0 * s < 0 || ox + b.x1 * s > cw || oy + b.y1 * s > ch;
 }
@@ -517,6 +536,14 @@ function render() {
   if (st.target === 'paper') { ctx.setLineDash([6 * px, 4 * px]); ctx.lineWidth = 2.5 * px; ctx.strokeStyle = '#2a7de1'; }
   else { ctx.lineWidth = 1 * px; ctx.strokeStyle = 'rgba(0,0,0,.35)'; }
   ctx.stroke(); ctx.restore();
+  // 操作中の対象に青い点線
+  const sel = st.target === 'image' && st.img ? corners(st.it.x, st.it.y, st.it.w, imgH(), st.it.rot)
+    : st.target === 'uchiwa' ? G.outerPoly.map(UT) : null;
+  if (sel) {
+    ctx.save(); ctx.beginPath(); polyPath(ctx, sel, ID);
+    ctx.lineWidth = 4 * px; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke();
+    ctx.setLineDash([6 * px, 4 * px]); ctx.lineWidth = 2.5 * px; ctx.strokeStyle = '#2a7de1'; ctx.stroke(); ctx.restore();
+  }
 }
 function drawImage() {
   const it = st.it, h = imgH();
@@ -555,11 +582,17 @@ function beginGesture() {
   if (arr.length === 1) g.p0 = arr[0];
   else { g.mid0 = mid(arr[0], arr[1]); g.d0 = dist(arr[0], arr[1]); g.a0 = ang(arr[0], arr[1]); }
 }
-function canMove() { return st.target === 'uchiwa' || !!st.img; }
+// 画像の上→画像、それ以外（用紙や外側の空き）→用紙
+function pickTarget(p) {
+  const m = toMM(p);
+  return st.img && hitRect(m, st.it.x, st.it.y, st.it.w, imgH(), st.it.rot) ? 'image' : 'paper';
+}
+function canMove() { return st.target !== 'image' || !!st.img; }
 canvas.addEventListener('pointerdown', e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   const p = localPt(e);
   pts.set(e.pointerId, p);
+  if (pts.size === 1 && st.target !== 'uchiwa') { st.target = pickTarget(p); updateControls(); }
   tap = pts.size === 1 ? { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), tgt: targetT(), snap: { ...targetT() } } : null;
   beginGesture();
 });
@@ -598,12 +631,10 @@ function endPointer(e) {
     if (tap && tap.id === e.pointerId && performance.now() - tap.t < 500) {
       // タップ：画像をタップ→画像、用紙の白い所をタップ→用紙 を動かす対象にする
       Object.assign(tap.tgt, tap.snap);
-      const m = toMM(tap), P = paperDims();
-      if (st.img && hitRect(m, st.it.x, st.it.y, st.it.w, imgH(), st.it.rot)) st.target = 'image';
-      else if (hitRect(m, st.pt.x, st.pt.y, P.w, P.h, st.pt.rot)) st.target = 'paper';
+      st.target = pickTarget(tap);
     }
     tap = null;
-    if (st.target !== 'image' && uchiwaOutOfView()) fitView();
+    if (uchiwaOutOfView()) fitView();
     changed(true);
   }
 }
@@ -660,6 +691,7 @@ function centerTarget() {
 /* ---------- 画面の更新 ---------- */
 const fmt = v => (Math.round(v * 10) / 10).toString();
 function changed(final) {
+  if (final && !pts.size && uchiwaOutOfView()) fitView();
   requestRender();
   updateControls();
   if (final) st.pdf = null;
@@ -710,7 +742,7 @@ function updateControls() {
 }
 
 /* ---------- 画像の読み込み ---------- */
-async function loadImageFile(file) {
+async function loadImageFile(file, keep = false) {
   if (!file) return;
   const url = URL.createObjectURL(file);
   try {
@@ -725,10 +757,12 @@ async function loadImageFile(file) {
     const pc = pv.getContext('2d'); pc.imageSmoothingQuality = 'high';
     pc.drawImage(im, 0, 0, pv.width, pv.height);
     if (st.img && st.img.url) URL.revokeObjectURL(st.img.url);
-    st.img = { full: im, preview: pv, pxW, pxH, name: file.name || 'image', url };
-    st.it.rot = 0;
-    st.target = 'image';
-    fitImageToPaper();
+    st.img = { full: im, preview: pv, pxW, pxH, name: file.name || 'image', url, file };
+    if (!keep) {
+      st.it.rot = 0;
+      st.target = 'image';
+      fitImageToPaper();
+    }
     changed(true);
   } catch (err) {
     URL.revokeObjectURL(url);
@@ -976,7 +1010,7 @@ function phFinish() {
   $('addBox').open = true;
 }
 $('paperPicker').addEventListener('click', () => openPicker('paper'));
-[pickSheet, $('exportSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+[pickSheet, $('exportSheet'), $('projSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ---------- PDF ---------- */
 function canvasToBlob(c, type, q) { return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), type, q)); }
@@ -1050,7 +1084,8 @@ async function preparePdf() {
     const name = pdfName();
     const file = new File([blob], name, { type: 'application/pdf' });
     st.pdf = { blob, file, name };
-    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    const canShare = CAP || !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    $('dlBtn').hidden = CAP;
     $('shareBtn').hidden = !canShare;
     $('dlBtn').className = canShare ? 'btn' : 'btn btn-primary';
     $('shareBtn').disabled = false; $('dlBtn').disabled = false;
@@ -1072,6 +1107,15 @@ $('pdfBtn').addEventListener('click', () => {
 $('guideChk').addEventListener('change', e => { prefs.guide = e.target.checked; savePrefs(); preparePdf(); });
 $('shareBtn').addEventListener('click', async () => {
   if (!st.pdf) return;
+  if (CAP) {
+    try {
+      const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(st.pdf.blob); });
+      const { Filesystem, Share } = window.Capacitor.Plugins;
+      const w = await Filesystem.writeFile({ path: st.pdf.name, data: b64, directory: 'CACHE' });
+      await Share.share({ title: st.pdf.name, files: [w.uri] });
+    } catch (err) { if (!/cancel/i.test(String(err && err.message))) $('exStatus').textContent = '共有できませんでした：' + (err && err.message); }
+    return;
+  }
   try { await navigator.share({ files: [st.pdf.file], title: st.pdf.name }); }
   catch (err) { if (err && err.name !== 'AbortError') $('exStatus').textContent = '共有できませんでした。「ダウンロード」をお試しください。'; }
 });
@@ -1083,14 +1127,93 @@ $('dlBtn').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
 
+/* ---------- 作ったうちわの保存（IndexedDB） ---------- */
+let dbp = null;
+function db() {
+  return dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('uchiwa-warituke', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('projects', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+async function store(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction('projects', mode), q = fn(t.objectStore('projects'));
+    t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+  });
+}
+function thumb() {
+  const c = document.createElement('canvas'), k = 240 / canvas.width;
+  c.width = 240; c.height = Math.max(1, Math.round(canvas.height * k));
+  c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+async function saveProject(overwrite) {
+  if (!st.img) { $('projMsg').textContent = '先に画像を選んでください'; return; }
+  const name = $('projName').value.trim() || `うちわ ${new Date().toLocaleString('ja-JP')}`;
+  const id = overwrite && st.projectId ? st.projectId : `p${Date.now().toString(36)}`;
+  const rec = { id, name, savedAt: Date.now(), blob: st.img.file, thumb: thumb(),
+    it: { ...st.it }, ut: { ...st.ut }, pt: { ...st.pt },
+    uchiwa: curUchiwa(), paper: curPaperDef(), paperId: prefs.paperId, orient: prefs.orient };
+  try { await store('readwrite', s => s.put(rec)); }
+  catch (err) { $('projMsg').textContent = '保存できませんでした'; return; }
+  st.projectId = id; st.projectName = name;
+  $('projName').value = name; $('projOverwrite').hidden = false;
+  $('projMsg').textContent = `「${name}」を保存しました`;
+  renderProjList();
+}
+async function loadProject(id) {
+  const rec = await store('readonly', s => s.get(id));
+  if (!rec) return;
+  if (!allUchiwa().some(u => u.id === rec.uchiwa.id)) prefs.custom.uchiwa.push({ ...rec.uchiwa, custom: true });
+  if (!allPaper().some(p => p.id === rec.paperId)) prefs.custom.paper.push({ ...rec.paper, custom: true });
+  prefs.uchiwaId = rec.uchiwa.id; prefs.paperId = rec.paperId; prefs.orient = rec.orient; savePrefs();
+  await loadImageFile(rec.blob, true);
+  Object.assign(st.it, rec.it); Object.assign(st.ut, rec.ut); Object.assign(st.pt, rec.pt);
+  st.projectId = rec.id; st.projectName = rec.name; st.target = 'image';
+  $('projSheet').close(); fitView(); changed(true);
+}
+async function renderProjList() {
+  let list = [];
+  try { list = (await store('readonly', s => s.getAll())) || []; } catch (_) {}
+  list.sort((a, b) => b.savedAt - a.savedAt);
+  const box = $('projList'); box.textContent = '';
+  $('projEmpty').hidden = list.length > 0;
+  const p2 = v => String(v).padStart(2, '0');
+  for (const r of list) {
+    const row = document.createElement('div'); row.className = 'item'; row.dataset.current = String(r.id === st.projectId);
+    const main = document.createElement('button'); main.type = 'button'; main.className = 'item-main';
+    main.innerHTML = '<img alt=""><span class="nm"></span><span class="dm num"></span>';
+    main.querySelector('img').src = r.thumb; main.querySelector('.nm').textContent = r.name;
+    const d = new Date(r.savedAt);
+    main.querySelector('.dm').textContent = `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    main.addEventListener('click', () => loadProject(r.id));
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'del-btn'; del.textContent = '削除';
+    del.addEventListener('click', async () => {
+      if (!confirm(`「${r.name}」を削除しますか？`)) return;
+      await store('readwrite', s => s.delete(r.id));
+      if (st.projectId === r.id) { st.projectId = null; $('projOverwrite').hidden = true; }
+      renderProjList();
+    });
+    row.append(main, del); box.append(row);
+  }
+}
+$('projBtn').addEventListener('click', () => {
+  $('projName').value = st.projectName || ''; $('projOverwrite').hidden = !st.projectId; $('projMsg').textContent = '';
+  renderProjList(); $('projSheet').showModal();
+});
+$('projSave').addEventListener('click', () => saveProject(false));
+$('projOverwrite').addEventListener('click', () => saveProject(true));
+
 /* ---------- 起動 ---------- */
 new ResizeObserver(() => { fitView(); }).observe(stage);
 fitView(); updateControls();
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+if (!CAP && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 // 検証用の窓口（画面には影響しない）
-window.__uchiwa = { st, prefs: () => prefs, buildPdf, encodeJpeg, paperDims, curUchiwa, loadImageFile };
+window.__uchiwa = { st, prefs: () => prefs, buildPdf, encodeJpeg, paperDims, curUchiwa, loadImageFile, loadProject, store };
 })();
 </script>
 </body>
