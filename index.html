@@ -76,7 +76,7 @@ h1{font-size:17px;font-weight:700;margin:0;letter-spacing:.02em}
 .picker .caret{color:var(--ink-2);font-size:12px}
 
 .seg{display:inline-flex;flex-shrink:0;background:var(--groove);border-radius:10px;padding:3px;gap:2px}
-.seg button{border:0;background:transparent;min-height:36px;padding:0 14px;border-radius:7px;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer;color:var(--ink-2)}
+.seg button{border:0;background:transparent;min-height:36px;padding:0 10px;border-radius:7px;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer;color:var(--ink-2)}
 .seg button[aria-pressed="true"]{background:var(--field);color:var(--ink);box-shadow:0 0 0 1px var(--field-line)}
 
 .size-input{width:76px;min-height:40px;padding:0 8px;border:1px solid var(--field-line);border-radius:var(--r);background:var(--field);font-size:16px;text-align:right}
@@ -169,7 +169,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
     <div class="row">
       <span class="label">動かす</span>
       <div class="seg" role="group" aria-label="ドラッグで動かす対象">
-        <button id="tgtImg" aria-pressed="true">画像</button><button id="tgtUchiwa" aria-pressed="false">うちわ</button>
+        <button id="tgtImg" aria-pressed="true">画像</button><button id="tgtUchiwa" aria-pressed="false">うちわ</button><button id="tgtPaper" aria-pressed="false">用紙</button>
       </div>
       <span style="flex:1"></span>
       <button class="btn btn-small" id="changeImgBtn">画像を変更</button>
@@ -300,7 +300,8 @@ const st = {
   view: { s: 1, ox: 0, oy: 0 },       // 画面px = o + mm * s
   pdf: null,
 };
-{ const P = paperDims(); st.ut.x = P.w / 2; st.ut.y = P.h / 2; st.it.x = P.w / 2; st.it.y = P.h / 2; }
+st.pt = { x: 0, y: 0, rot: 0 };          // 用紙：中心・回転（画像やうちわと同じ座標系）
+{ const P = paperDims(); st.pt.x = P.w / 2; st.pt.y = P.h / 2; st.ut.x = P.w / 2; st.ut.y = P.h / 2; st.it.x = P.w / 2; st.it.y = P.h / 2; }
 
 /* ---------- 幾何 ---------- */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -317,12 +318,13 @@ function uchiwaSegments(W, H) {
   return {
     start: [0, Y(1)],
     curves: [
-      [X(.16), Y(1),   X(.30), Y(.97), X(.38), Y(.90)],
-      [X(.47), Y(.80), X(.5),  Y(.68), X(.5),  Y(.5)],
-      [X(.5),  Y(.224),X(.276),Y(0),   X(0),   Y(0)],
-      [X(-.276),Y(0),  X(-.5), Y(.224),X(-.5), Y(.5)],
-      [X(-.5), Y(.68), X(-.47),Y(.80), X(-.38),Y(.90)],
-      [X(-.30),Y(.97), X(-.16),Y(1),   X(0),   Y(1)],
+      // いちょう形：上が広く平たく、下へすぼまる
+      [X(.12), Y(1),   X(.22), Y(.965), X(.29), Y(.91)],
+      [X(.40), Y(.82), X(.5),  Y(.64),  X(.5),  Y(.42)],
+      [X(.5),  Y(.13), X(.33), Y(0),    X(0),   Y(0)],
+      [X(-.33),Y(0),   X(-.5), Y(.13),  X(-.5), Y(.42)],
+      [X(-.5), Y(.64), X(-.40),Y(.82),  X(-.29),Y(.91)],
+      [X(-.22),Y(.965),X(-.12),Y(1),    X(0),   Y(1)],
     ],
   };
 }
@@ -430,7 +432,7 @@ const stage = $('stage');
 /* ---------- 表示の合わせ込み ---------- */
 function fitView() {
   const P = paperDims(), U = curUchiwa();
-  const b = bboxOf([[0, 0], [P.w, P.h], ...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot)]);
+  const b = bboxOf([...paperCorners(), ...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot)]);
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
   if (!cw || !ch) return;
   const padTop = 30 / 1, pad = 10;
@@ -441,7 +443,7 @@ function fitView() {
 }
 function uchiwaOutOfView() {
   const U = curUchiwa(), { s, ox, oy } = st.view;
-  const b = bboxOf(corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot));
+  const b = bboxOf([...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot), ...paperCorners()]);
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
   return ox + b.x0 * s < 0 || oy + b.y0 * s < 0 || ox + b.x1 * s > cw || oy + b.y1 * s > ch;
 }
@@ -465,9 +467,10 @@ function render() {
 
   // 用紙の外にはみ出した画像（薄く）
   if (st.img) { ctx.globalAlpha = 0.28; drawImage(); ctx.globalAlpha = 1; }
-  // 用紙
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, P.w, P.h);
-  if (st.img) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, P.w, P.h); ctx.clip(); drawImage(); ctx.restore(); }
+  // 用紙（白の半透明）
+  const PC = paperCorners();
+  ctx.beginPath(); polyPath(ctx, PC, ID); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill();
+  if (st.img) { ctx.save(); ctx.beginPath(); polyPath(ctx, PC, ID); ctx.clip(); drawImage(); ctx.restore(); }
 
   const G = uchiwaGeom(U), UT = makeT(st.ut);
   // 紙を貼る部分の外側を暗く
@@ -480,11 +483,9 @@ function render() {
   }
 
   // 印刷できる範囲（白の下敷き＋黒の点線で、どんな絵柄の上でも見える）
-  ctx.save();
-  ctx.lineWidth = 2.5 * px; ctx.strokeStyle = 'rgba(255,255,255,.85)';
-  ctx.strokeRect(MARGIN, MARGIN, P.w - 2 * MARGIN, P.h - 2 * MARGIN);
-  ctx.setLineDash([5 * px, 4 * px]); ctx.lineWidth = 1.2 * px; ctx.strokeStyle = '#222';
-  ctx.strokeRect(MARGIN, MARGIN, P.w - 2 * MARGIN, P.h - 2 * MARGIN);
+  ctx.save(); ctx.beginPath(); polyPath(ctx, paperCorners(MARGIN), ID);
+  ctx.lineWidth = 2.5 * px; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+  ctx.setLineDash([5 * px, 4 * px]); ctx.lineWidth = 1.2 * px; ctx.strokeStyle = '#222'; ctx.stroke();
   ctx.restore();
 
   // 骨・柄・縁
@@ -497,7 +498,10 @@ function render() {
   ctx.restore();
 
   // 用紙の縁
-  ctx.save(); ctx.lineWidth = 1 * px; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeRect(0, 0, P.w, P.h); ctx.restore();
+  ctx.save(); ctx.beginPath(); polyPath(ctx, PC, ID);
+  if (st.target === 'paper') { ctx.setLineDash([6 * px, 4 * px]); ctx.lineWidth = 2.5 * px; ctx.strokeStyle = '#2a7de1'; }
+  else { ctx.lineWidth = 1 * px; ctx.strokeStyle = 'rgba(0,0,0,.35)'; }
+  ctx.stroke(); ctx.restore();
 }
 function drawImage() {
   const it = st.it, h = imgH();
@@ -509,7 +513,21 @@ function drawImage() {
 /* ---------- 操作：ジェスチャ ---------- */
 const pts = new Map();
 let g = null;
-const targetT = () => st.target === 'image' ? st.it : st.ut;
+const targetT = () => ({ image: st.it, uchiwa: st.ut, paper: st.pt })[st.target];
+function paperCorners(inset = 0) {
+  const P = paperDims(), T = makeT(st.pt), w = P.w / 2 - inset, h = P.h / 2 - inset;
+  return [[-w, -h], [w, -h], [w, h], [-w, h]].map(T);
+}
+function toPaper([x, y]) { // 共通座標 → 用紙の左上原点の座標
+  const P = paperDims(), r = rad(-st.pt.rot), dx = x - st.pt.x, dy = y - st.pt.y;
+  return [dx * Math.cos(r) - dy * Math.sin(r) + P.w / 2, dx * Math.sin(r) + dy * Math.cos(r) + P.h / 2];
+}
+function hitRect(p, cx, cy, w, h, rot) {
+  const r = rad(-rot), dx = p.x - cx, dy = p.y - cy;
+  return Math.abs(dx * Math.cos(r) - dy * Math.sin(r)) <= w / 2 && Math.abs(dx * Math.sin(r) + dy * Math.cos(r)) <= h / 2;
+}
+const ID = p => p;
+let tap = null;
 function localPt(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function toMM(p) { return { x: (p.x - st.view.ox) / st.view.s, y: (p.y - st.view.oy) / st.view.s }; }
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -524,14 +542,18 @@ function beginGesture() {
 }
 function canMove() { return st.target === 'uchiwa' || !!st.img; }
 canvas.addEventListener('pointerdown', e => {
-  if (!canMove()) return;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-  pts.set(e.pointerId, localPt(e));
+  const p = localPt(e);
+  pts.set(e.pointerId, p);
+  tap = pts.size === 1 ? { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), tgt: targetT(), snap: { ...targetT() } } : null;
   beginGesture();
 });
 canvas.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId) || !g) return;
-  pts.set(e.pointerId, localPt(e));
+  const lp = localPt(e);
+  pts.set(e.pointerId, lp);
+  if (tap && Math.hypot(lp.x - tap.x, lp.y - tap.y) > 8) tap = null;
+  if (!canMove()) return;
   const arr = [...pts.values()], t = targetT(), s = st.view.s;
   if (g.n === 1 && arr.length === 1) {
     t.x = g.snap.x + (arr[0].x - g.p0.x) / s;
@@ -558,7 +580,15 @@ function endPointer(e) {
   if (!pts.delete(e.pointerId)) return;
   beginGesture();
   if (!pts.size) {
-    if (st.target === 'uchiwa' && uchiwaOutOfView()) fitView();
+    if (tap && tap.id === e.pointerId && performance.now() - tap.t < 500) {
+      // タップ：画像をタップ→画像、用紙の白い所をタップ→用紙 を動かす対象にする
+      Object.assign(tap.tgt, tap.snap);
+      const m = toMM(tap), P = paperDims();
+      if (st.img && hitRect(m, st.it.x, st.it.y, st.it.w, imgH(), st.it.rot)) st.target = 'image';
+      else if (hitRect(m, st.pt.x, st.pt.y, P.w, P.h, st.pt.rot)) st.target = 'paper';
+    }
+    tap = null;
+    if (st.target !== 'image' && uchiwaOutOfView()) fitView();
     changed(true);
   }
 }
@@ -594,10 +624,10 @@ function containScale(boxW, boxH, rot) {
 function fitImageToPaper() {
   if (!st.img) return;
   const P = paperDims();
-  const rot = Math.round(st.it.rot / 90) * 90;
-  st.it.rot = normAngle(rot);
-  st.it.w = containScale(P.w - 2 * MARGIN, P.h - 2 * MARGIN, rot);
-  st.it.x = P.w / 2; st.it.y = P.h / 2;
+  const rel = Math.round((st.it.rot - st.pt.rot) / 90) * 90;
+  st.it.rot = normAngle(st.pt.rot + rel);
+  st.it.w = containScale(P.w - 2 * MARGIN, P.h - 2 * MARGIN, rel);
+  st.it.x = st.pt.x; st.it.y = st.pt.y;
 }
 function fitImageToUchiwa() {
   if (!st.img) return;
@@ -607,8 +637,9 @@ function fitImageToUchiwa() {
   [st.it.x, st.it.y] = makeT(st.ut)([B.cx, B.cy]);
 }
 function centerTarget() {
-  const P = paperDims(), t = targetT();
-  t.x = P.w / 2; t.y = P.h / 2;
+  const t = targetT();
+  if (st.target === 'paper') { const c = st.img ? st.it : st.ut; t.x = c.x; t.y = c.y; }
+  else { t.x = st.pt.x; t.y = st.pt.y; }
 }
 
 /* ---------- 画面の更新 ---------- */
@@ -628,6 +659,7 @@ function updateControls() {
   $('orientL').setAttribute('aria-pressed', prefs.orient === 'landscape');
   $('tgtImg').setAttribute('aria-pressed', st.target === 'image');
   $('tgtUchiwa').setAttribute('aria-pressed', st.target === 'uchiwa');
+  $('tgtPaper').setAttribute('aria-pressed', st.target === 'paper');
   $('dimBtn').setAttribute('aria-pressed', !!prefs.dim);
   $('rotLabel').setAttribute('aria-label', st.target === 'image' ? '画像の回転' : 'うちわの回転');
   $('angleOut').textContent = `${fmt(targetT().rot)}°`;
@@ -650,7 +682,7 @@ function updateControls() {
   if (has) {
     const h = imgH(), dpi = st.img.pxW / (st.it.w / 25.4);
     out.push(`<span>画像 ${fmt(st.it.w)}×${fmt(h)}mm・${Math.round(dpi)}dpi</span>`);
-    const b = bboxOf(corners(st.it.x, st.it.y, st.it.w, h, st.it.rot));
+    const b = bboxOf(corners(st.it.x, st.it.y, st.it.w, h, st.it.rot).map(toPaper));
     const e = 0.05;
     if (b.x0 < MARGIN - e || b.y0 < MARGIN - e || b.x1 > P.w - MARGIN + e || b.y1 > P.h - MARGIN + e) {
       out.push('<span class="warn">▲ 画像の一部が印刷範囲の外</span>');
@@ -693,22 +725,19 @@ $('changeImgBtn').addEventListener('click', () => $('fileInput').click());
 
 /* ---------- 操作部 ---------- */
 function changePaper(mutate) {
-  const before = paperDims();
   mutate();
-  const after = paperDims();
-  const dx = (after.w - before.w) / 2, dy = (after.h - before.h) / 2;
-  st.it.x += dx; st.it.y += dy; st.ut.x += dx; st.ut.y += dy;
   savePrefs(); fitView(); changed(true);
 }
 $('orientP').addEventListener('click', () => changePaper(() => { prefs.orient = 'portrait'; }));
 $('orientL').addEventListener('click', () => changePaper(() => { prefs.orient = 'landscape'; }));
 $('tgtImg').addEventListener('click', () => { st.target = 'image'; changed(false); });
 $('tgtUchiwa').addEventListener('click', () => { st.target = 'uchiwa'; changed(false); });
+$('tgtPaper').addEventListener('click', () => { st.target = 'paper'; changed(false); });
 $('dimBtn').addEventListener('click', () => { prefs.dim = !prefs.dim; savePrefs(); changed(false); });
 document.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => {
   const t = targetT(), d = Number(b.dataset.rot);
   t.rot = normAngle(Math.abs(d) === 90 ? Math.round((t.rot + d) / 90) * 90 : t.rot + d);
-  if (st.target === 'uchiwa') fitView();
+  if (st.target !== 'image') fitView();
   changed(true);
 }));
 $('sizeRange').addEventListener('input', e => {
@@ -724,7 +753,7 @@ $('sizeInput').addEventListener('change', e => {
 });
 $('fitUchiwaBtn').addEventListener('click', () => { fitImageToUchiwa(); changed(true); });
 $('fitPaperBtn').addEventListener('click', () => { fitImageToPaper(); changed(true); });
-$('centerBtn').addEventListener('click', () => { centerTarget(); if (st.target === 'uchiwa') fitView(); changed(true); });
+$('centerBtn').addEventListener('click', () => { centerTarget(); if (st.target !== 'image') fitView(); changed(true); });
 
 /* ---------- サイズ選択シート（お気に入り付き） ---------- */
 let pickKind = 'uchiwa';
@@ -872,7 +901,8 @@ async function encodeJpeg() {
 const n3 = v => (Math.round(v * 1000) / 1000).toString();
 function buildPdf({ pageW, pageH, jpeg, guide }) {
   const k = MM2PT, PW = pageW * k, PH = pageH * k;
-  const it = st.it, h = imgH();
+  const h = imgH(), lp = toPaper([st.it.x, st.it.y]);
+  const it = { x: lp[0], y: lp[1], w: st.it.w, rot: st.it.rot - st.pt.rot };
   // 画面の時計回り θ は、y上向きの PDF 座標では −θ の回転
   const phi = rad(-it.rot), c = Math.cos(phi), s = Math.sin(phi);
   const w = it.w * k, hh = h * k;
@@ -881,7 +911,7 @@ function buildPdf({ pageW, pageH, jpeg, guide }) {
   const e = Cx - 0.5 * (a + cc), f = Cy - 0.5 * (b + d);
   let content = `q ${n3(a)} ${n3(b)} ${n3(cc)} ${n3(d)} ${n3(e)} ${n3(f)} cm /Im0 Do Q\n`;
   if (guide) {
-    const G = uchiwaGeom(curUchiwa()), T = makeT(st.ut);
+    const G = uchiwaGeom(curUchiwa()), T0 = makeT(st.ut), T = p => toPaper(T0(p));
     const P = p => { const q = T(p); return `${n3(q[0] * k)} ${n3((pageH - q[1]) * k)}`; };
     content += 'q 0.55 0.55 0.55 RG 0.6 w 1 j\n';
     for (const poly of [G.paperPoly, G.hole].filter(Boolean)) content += poly.map((q, i) => `${P(q)} ${i ? 'l' : 'm'}`).join('\n') + '\nh S\n';
