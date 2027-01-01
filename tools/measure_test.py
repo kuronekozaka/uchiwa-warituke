@@ -18,6 +18,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     pg.on("pageerror", lambda e: print("PAGEERROR", e))
     pg.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html")
+    pg.click("#newProject")
     pg.click("#uchiwaPicker"); pg.click("#addBox summary"); pg.wait_for_timeout(200)
     pg.locator("#addBox").scroll_into_view_if_needed(); pg.screenshot(path=str(OUT / "m1_form.png"))
     pg.set_input_files("#photoInput", str(photo)); pg.wait_for_timeout(400)

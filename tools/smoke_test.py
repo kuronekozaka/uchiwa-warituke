@@ -22,6 +22,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     pg.goto(url)
+    pg.click("#newProject")
     pg.wait_for_timeout(500)
     pg.screenshot(path=str(OUT / "01_empty.png"))
 

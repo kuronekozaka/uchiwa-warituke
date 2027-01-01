@@ -14,6 +14,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: print("PAGEERROR", e))
     pg.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html")
     pg.evaluate("localStorage.clear()"); pg.reload()
+    pg.click("#newProject")
     pg.set_input_files("#fileInput", IMG); pg.wait_for_function("window.__uchiwa.st.img !== null")
     pg.click("#uchiwaPicker"); pg.click("#pickList .item:has-text('レギュラー') .item-main")
     pg.click("#pdfBtn"); pg.wait_for_function("window.__uchiwa.st.pdf", timeout=15000)

@@ -16,6 +16,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     pg.goto(url)
     pg.evaluate("localStorage.clear()"); pg.reload()
+    pg.click("#newProject")
     pg.set_input_files("#fileInput", IMG)
     pg.wait_for_function("window.__uchiwa.st.img !== null")
     # A4横のまま、画像を30度・ずらす

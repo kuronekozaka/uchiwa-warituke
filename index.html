@@ -150,6 +150,18 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
   .ex-summary{font-size:15px}
   .check-row{gap:6px;font-size:14px}
 }
+/* スマホ起動時は保存フォームを出さず、作品一覧を画面全体に表示する。 */
+#projSheet.home{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;animation:none}
+.home .sheet-head{padding:calc(env(safe-area-inset-top) + 22px) 18px 16px;border:0}
+.home #projTitle{font-size:23px}
+.home .sheet-head button,.home .add-form{display:none}
+#newProject{display:flex;width:calc(100% - 32px);margin:12px 16px;min-height:48px}
+.home #newProject{margin-top:6px;margin-bottom:18px}
+.home #projEmpty{text-align:center;padding:32px 16px;color:var(--ink-2);font-size:15px}
+.home .item-main{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 14px;padding:12px 0 12px 16px}
+.home .item-main img{grid-row:1/3;width:84px;height:72px;object-fit:contain}
+.home .nm{align-self:end;font-weight:600}
+.home .dm{align-self:start}
 </style>
 </head>
 <body>
@@ -226,7 +238,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
   </form>
   <div class="sheet-body">
     <div class="diagram" id="pickDiagram"></div>
-    <p class="group-title u-only">★ はお気に入り、● は起動時に使うサイズです。</p>
+    <p class="group-title u-only">★ はお気に入り、● は起動時にデフォルトで選ばれるサイズです。</p>
     <div id="pickList"></div>
     <details class="add" id="addBox">
       <summary>サイズを追加</summary>
@@ -261,6 +273,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
     <button class="btn btn-ghost" value="close">閉じる</button>
   </form>
   <div class="sheet-body">
+    <button class="btn btn-primary" type="button" id="newProject">＋ 新しいうちわを作る</button>
     <div class="add-form" style="padding:12px 16px">
       <label class="wide">名前<input id="projName" maxlength="30" placeholder="例：なお美さん 手を振って"></label>
       <button class="btn" type="button" id="projOverwrite" hidden>上書き保存</button>
@@ -868,6 +881,7 @@ async function loadImageFile(file, keep = false) {
       fitImageToPaper();
     }
     changed(true);
+    return true;
   } catch (err) {
     URL.revokeObjectURL(url);
     alert('この画像は読み込めませんでした。PNG か JPEG で保存し直してから選んでください。');
@@ -1129,7 +1143,7 @@ function phFinish() {
   $('addBox').open = true;
 }
 $('paperPicker').addEventListener('click', () => openPicker('paper'));
-[pickSheet, $('exportSheet'), $('projSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+[pickSheet, $('exportSheet'), $('projSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d && !d.classList.contains('home') && !d.inert) d.close(); }));
 
 /* ---------- PDF ---------- */
 // インク節約：紙を貼る部分の線を外へ inkMm 広げた形（共通座標）
@@ -1328,8 +1342,11 @@ async function saveProject(overwrite) {
     lockTop: lockTop.checked, edge: prefs.edge,
     it: { ...st.it }, ut: { ...st.ut }, pt: { ...st.pt },
     uchiwa: curUchiwa(), paper: curPaperDef(), paperId: prefs.paperId, orient: prefs.orient };
+  // 保存完了後に以前の作品IDが新規編集へ戻らないよう、保存中の切り替えを止める。
+  projects.inert = true;
   try { await store('readwrite', s => s.put(rec)); }
   catch (err) { $('projMsg').textContent = '保存できませんでした'; return; }
+  finally { projects.inert = false; }
   st.projectId = id; st.projectName = name;
   $('projName').value = name; $('projOverwrite').hidden = false;
   $('projMsg').textContent = `「${name}」を保存しました`;
@@ -1337,20 +1354,26 @@ async function saveProject(overwrite) {
 }
 async function loadProject(id) {
   const rec = await store('readonly', s => s.get(id));
-  if (!rec) return;
+  if (!rec) throw new Error('作品が見つかりません');
+  if (!await loadImageFile(rec.blob, true)) return;
   if (!allUchiwa().some(u => u.id === rec.uchiwa.id)) prefs.custom.uchiwa.push({ ...rec.uchiwa, custom: true });
   if (!allPaper().some(p => p.id === rec.paperId)) prefs.custom.paper.push({ ...rec.paper, custom: true });
   lockTop.checked = !!rec.lockTop;
   if (lockTop.checked && rec.edge) { edge.value = rec.edge; prefs.edge = edge.value; }
   prefs.uchiwaId = rec.uchiwa.id; prefs.paperId = rec.paperId; prefs.orient = rec.orient; savePrefs();
-  await loadImageFile(rec.blob, true);
+
   Object.assign(st.it, rec.it); Object.assign(st.ut, rec.ut); Object.assign(st.pt, rec.pt);
   st.projectId = rec.id; st.projectName = rec.name; st.target = 'image';
   $('projSheet').close(); fitView(); changed(true);
 }
 async function renderProjList() {
   let list = [];
-  try { list = (await store('readonly', s => s.getAll())) || []; } catch (_) {}
+  const msg = $('projEmpty');
+  msg.hidden = false;
+  msg.textContent = '読み込み中…';
+  try { list = await store('readonly', s => s.getAll()); }
+  catch { msg.textContent = '保存したうちわを読み込めませんでした。'; return; }
+  msg.textContent = 'まだ保存したうちわはありません';
   list.sort((a, b) => b.savedAt - a.savedAt);
   const box = $('projList'); box.textContent = '';
   $('projEmpty').hidden = list.length > 0;
@@ -1362,7 +1385,13 @@ async function renderProjList() {
     main.querySelector('img').src = r.thumb; main.querySelector('.nm').textContent = r.name;
     const d = new Date(r.savedAt);
     main.querySelector('.dm').textContent = `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-    main.addEventListener('click', () => loadProject(r.id));
+    main.addEventListener('click', async () => {
+      // 復元中に別の作品や新規作成を選んでしまうのを防ぐ。
+      projects.inert = true;
+      try { await loadProject(r.id); }
+      catch { alert('このうちわを開けませんでした。'); }
+      finally { projects.inert = false; }
+    });
     const del = document.createElement('button'); del.type = 'button'; del.className = 'del-btn'; del.textContent = '削除';
     del.addEventListener('click', async () => {
       if (!confirm(`「${r.name}」を削除しますか？`)) return;
@@ -1373,16 +1402,40 @@ async function renderProjList() {
     row.append(main, del); box.append(row);
   }
 }
-$('projBtn').addEventListener('click', () => {
-  $('projName').value = st.projectName || ''; $('projOverwrite').hidden = !st.projectId; $('projMsg').textContent = '';
-  renderProjList(); $('projSheet').showModal();
+const projects = $('projSheet');
+const mobile = CAP || matchMedia('(max-width: 899px), (pointer: coarse)').matches;
+projects.addEventListener('cancel', e => {
+  if (projects.classList.contains('home') || projects.inert) e.preventDefault();
 });
+function showProjects(home) {
+  projects.classList.toggle('home', home);
+  projects.setAttribute('closedby', home ? 'none' : 'closerequest');
+  $('newProject').hidden = !mobile;
+  $('projName').value = st.projectName || ''; $('projOverwrite').hidden = !st.projectId; $('projMsg').textContent = '';
+  renderProjList(); projects.showModal();
+  projects.querySelector('.sheet-body').scrollTop = 0;
+}
+$('projBtn').onclick = () => showProjects(false);
+$('newProject').onclick = () => {
+  if (st.img && !confirm('未保存の変更は失われます。新しいうちわを作りますか？')) return;
+  // 前の作品への上書きを防ぎ、画像・位置・角度を起動時の状態に戻す。
+  clearTimeout(tapTimer);
+  if (st.img) URL.revokeObjectURL(st.img.url);
+  st.img = null; st.projectId = null; st.projectName = ''; st.target = 'image';
+  prefs.uchiwaId = prefs.defaultUchiwa;
+  lockTop.checked = false;
+  const P = paperDims();
+  for (const t of [st.it, st.ut, st.pt]) Object.assign(t, { x:P.w/2, y:P.h/2, rot:0 });
+  st.it.w = 100;
+  projects.close(); fitView(); changed(true);
+};
 $('projSave').addEventListener('click', () => saveProject(false));
 $('projOverwrite').addEventListener('click', () => saveProject(true));
 
 /* ---------- 起動 ---------- */
 new ResizeObserver(() => { fitView(); }).observe(stage);
 fitView(); updateControls();
+if (mobile) showProjects(true);
 if (!CAP && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

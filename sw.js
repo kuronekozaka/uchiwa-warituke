@@ -1,5 +1,5 @@
 // オフラインでも開けるようにする（表示はキャッシュから即時、裏で最新を取得）
-const CACHE = 'uchiwa-warituke-v13';
+const CACHE = 'uchiwa-warituke-v14';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
