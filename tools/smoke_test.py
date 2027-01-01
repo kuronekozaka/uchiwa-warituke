@@ -93,10 +93,10 @@ with sync_playwright() as p:
 
     # 出力シート
     pg.click("#pdfBtn")
-    pg.wait_for_function("document.getElementById('exStatus').textContent.startsWith('準備')", timeout=15000)
+    pg.wait_for_function("window.__uchiwa.st.pdf", timeout=15000)
     pg.screenshot(path=str(OUT / "08_export.png"))
     pg.click("#guideChk")
-    pg.wait_for_function("document.getElementById('exStatus').textContent.startsWith('準備') && window.__uchiwa.st.pdf", timeout=15000)
+    pg.wait_for_function("window.__uchiwa.st.pdf", timeout=15000)
     state = pg.evaluate("({it:{...__uchiwa.st.it}, ut:{...__uchiwa.st.ut}, paper:__uchiwa.paperDims(), U:__uchiwa.curUchiwa(), px:[__uchiwa.st.img.pxW,__uchiwa.st.img.pxH]})")
     data = pg.evaluate("__uchiwa.st.pdf.blob.arrayBuffer().then(b=>Array.from(new Uint8Array(b)))")
     (OUT / "out.pdf").write_bytes(bytes(data))

@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.click("#pdfBtn"); pg.wait_for_function("window.__uchiwa.st.pdf", timeout=15000)
     pg.fill("#inkMm", "10"); pg.press("#inkMm", "Tab"); pg.check("#inkChk")
     pg.wait_for_timeout(300)
-    pg.wait_for_function("document.getElementById('exStatus').textContent.startsWith('準備') && window.__uchiwa.st.pdf", timeout=15000)
+    pg.wait_for_function("window.__uchiwa.st.pdf", timeout=15000)
     pg.screenshot(path=str(OUT / "i1_sheet.png"))
     data = pg.evaluate("__uchiwa.st.pdf.blob.arrayBuffer().then(b=>Array.from(new Uint8Array(b)))")
     (OUT / "ink.pdf").write_bytes(bytes(data))

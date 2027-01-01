@@ -196,7 +196,7 @@ dialog.sheet.full{max-width:none;width:100%;height:100dvh;max-height:100dvh;marg
     <button id="dimBtn" class="btn on-well toggle-dim" aria-pressed="true">外側を暗く</button>
     <div class="empty" id="empty">
       <button class="btn btn-primary" id="pickImgBtn">画像を選ぶ</button>
-      <p>AIなどで作った推し文字の画像（PNG・JPEG）を読み込みます</p>
+      <p>AIなどで作った推し文字の画像</p>
     </div>
     <input type="file" id="fileInput" accept="image/*" hidden>
   </main>
@@ -241,14 +241,14 @@ dialog.sheet.full{max-width:none;width:100%;height:100dvh;max-height:100dvh;marg
     <label class="check-row" style="min-height:38px"><input type="checkbox" id="lockTop">白フチの内側に画像とうちわの上端を固定</label>
     <div class="status num" id="status" role="status"></div>
     <details class="guide" id="howto">
-      <summary>使い方（画像つき）</summary>
+      <summary>使い方</summary>
       <ol>
-        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="30" y="4" width="36" height="64" rx="6" fill="#fff" stroke="#57534c" stroke-width="2"/><rect x="35" y="11" width="26" height="9" rx="3" fill="#e9e5de"/><text x="48" y="18" text-anchor="middle" font-size="6" fill="#57534c">AIに依頼</text><rect x="34" y="26" width="28" height="28" rx="4" fill="#1e1c19"/><text x="48" y="45" text-anchor="middle" font-size="12" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.4" paint-order="stroke">推し</text><path d="M77 12l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#f5b800"/><path d="M18 40l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ff3d8b"/></svg><div><b>① AIなどで推し文字を作る</b><p>ChatGPTやGeminiなどの画像生成AIに「〇〇（推しの名前）のうちわ文字。太い丸文字、ピンクと黄色、白と濃いピンクの縁取り、ハートと星、黒背景」のように頼み、PNGかJPEGで保存します。うちわ文字アプリで作った画像でも使えます。</p></div></li>
-        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="6" y="24" width="52" height="42" rx="4" fill="#363431"/><text x="32" y="51" text-anchor="middle" font-size="14" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.4" paint-order="stroke">推し</text><rect x="54" y="4" width="38" height="15" rx="4" fill="#fff" stroke="#857f75"/><text x="73" y="14.5" text-anchor="middle" font-size="7" fill="#1e1c19">画像を変更</text><path d="M72 21c0 10-6 14-12 16" stroke="#b3124c" stroke-width="2.2" fill="none"/><path d="M58 32l2 6 5-3z" fill="#b3124c"/></svg><div><b>② 推し文字の画像を読み込む</b><p>右上の「画像を変更」（最初は真ん中の「画像を選ぶ」）から、①で保存した画像を選びます。</p></div></li>
-        <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="6" y="5" width="40" height="62" fill="#bfe3f5" stroke="#57534c"/><rect x="54" y="10" width="36" height="52" fill="#fff" stroke="#57534c" stroke-dasharray="3 2"/><text x="72" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#57534c">A3</text></svg><div><b>③ うちわと用紙を選ぶ</b><p>持っているうちわのサイズと、印刷する紙を選びます。ジャンボはA4からはみ出すのでA3がおすすめ。印刷するお店（白フチの幅）は画面左上で選べます。</p></div></li>
-        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="14" y="10" width="68" height="52" fill="#fff" stroke="#2a7de1" stroke-dasharray="4 3" stroke-width="1.6" transform="rotate(-8 48 36)"/><rect x="28" y="22" width="40" height="28" fill="#1e1c19"/><text x="48" y="41" text-anchor="middle" font-size="11" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.2" paint-order="stroke">推し</text><circle cx="34" cy="56" r="5" fill="#f1c8a8" stroke="#57534c"/><circle cx="62" cy="16" r="5" fill="#f1c8a8" stroke="#57534c"/><path d="M70 26a24 24 0 0 1-6 26" stroke="#b3124c" stroke-width="2" fill="none"/><path d="M60 50l4 5 3-6z" fill="#b3124c"/></svg><div><b>④ 配置する</b><p>画像はドラッグで移動、2本指で拡大・回転。画像の外側を触ると用紙を動かせます（青い点線が今動かしている物）。画像を指1本でタップすると、画像の操作に戻ります。</p></div></li>
-        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="30" y="6" width="36" height="22" fill="#fff" stroke="#57534c"/><rect x="18" y="24" width="60" height="24" rx="4" fill="#57534c"/><rect x="28" y="42" width="40" height="26" fill="#fff" stroke="#57534c"/><use href="#g-u" x="39" y="44" width="14" height="22" fill="#ff9dc0" stroke="#57534c"/><text x="84" y="20" text-anchor="middle" font-size="9" font-weight="700" fill="#b3124c">原寸</text></svg><div><b>⑤ PDFを作って印刷する</b><p>「PDFを作る」からPrintSmash（ファミマ・ローソン）やネットプリント（セブン）へ送ります。コピー機では必ず「原寸（等倍）」で印刷してください。</p></div></li>
-        <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="10" y="5" width="40" height="62" fill="#ffe1ec" stroke="#57534c" stroke-dasharray="3 2"/><circle cx="66" cy="50" r="6" fill="none" stroke="#57534c" stroke-width="2"/><circle cx="80" cy="50" r="6" fill="none" stroke="#57534c" stroke-width="2"/><path d="M70 45l18-30M76 45L58 15" stroke="#57534c" stroke-width="2.4"/></svg><div><b>⑥ 切ってうちわに貼る</b><p>PDFを作るときに「うちわの形の線」を入れておくと、線に沿って切るだけです。うちわに貼って完成。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="30" y="4" width="36" height="64" rx="6" fill="#fff" stroke="#57534c" stroke-width="2"/><rect x="35" y="11" width="26" height="9" rx="3" fill="#e9e5de"/><text x="48" y="18" text-anchor="middle" font-size="6" fill="#57534c">AIに依頼</text><rect x="34" y="26" width="28" height="28" rx="4" fill="#1e1c19"/><text x="48" y="45" text-anchor="middle" font-size="12" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.4" paint-order="stroke">推し</text><path d="M77 12l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#f5b800"/><path d="M18 40l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ff3d8b"/></svg><div><b>① AIなどで推し文字を作る</b><p>例：「〇〇のうちわ文字。太い丸文字、ピンクと黄色、白い縁取り、ハートと星、黒背景」</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="6" y="24" width="52" height="42" rx="4" fill="#363431"/><text x="32" y="51" text-anchor="middle" font-size="14" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.4" paint-order="stroke">推し</text><rect x="54" y="4" width="38" height="15" rx="4" fill="#fff" stroke="#857f75"/><text x="73" y="14.5" text-anchor="middle" font-size="7" fill="#1e1c19">画像を変更</text><path d="M72 21c0 10-6 14-12 16" stroke="#b3124c" stroke-width="2.2" fill="none"/><path d="M58 32l2 6 5-3z" fill="#b3124c"/></svg><div><b>② 推し文字の画像を読み込む</b><p>「画像を選ぶ」から選びます。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="6" y="5" width="40" height="62" fill="#bfe3f5" stroke="#57534c"/><rect x="54" y="10" width="36" height="52" fill="#fff" stroke="#57534c" stroke-dasharray="3 2"/><text x="72" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#57534c">A3</text></svg><div><b>③ うちわと用紙を選ぶ</b><p>ジャンボはA3がおすすめ。印刷するお店は左上で選びます。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="14" y="10" width="68" height="52" fill="#fff" stroke="#2a7de1" stroke-dasharray="4 3" stroke-width="1.6" transform="rotate(-8 48 36)"/><rect x="28" y="22" width="40" height="28" fill="#1e1c19"/><text x="48" y="41" text-anchor="middle" font-size="11" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.2" paint-order="stroke">推し</text><circle cx="34" cy="56" r="5" fill="#f1c8a8" stroke="#57534c"/><circle cx="62" cy="16" r="5" fill="#f1c8a8" stroke="#57534c"/><path d="M70 26a24 24 0 0 1-6 26" stroke="#b3124c" stroke-width="2" fill="none"/><path d="M60 50l4 5 3-6z" fill="#b3124c"/></svg><div><b>④ 配置する</b><p>ドラッグで移動、2本指で拡大・回転。画像の外を触ると用紙を動かせます。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="30" y="6" width="36" height="22" fill="#fff" stroke="#57534c"/><rect x="18" y="24" width="60" height="24" rx="4" fill="#57534c"/><rect x="28" y="42" width="40" height="26" fill="#fff" stroke="#57534c"/><use href="#g-u" x="39" y="44" width="14" height="22" fill="#ff9dc0" stroke="#57534c"/><text x="84" y="20" text-anchor="middle" font-size="9" font-weight="700" fill="#b3124c">原寸</text></svg><div><b>⑤ PDFを作って印刷する</b><p>コピー機では「原寸（等倍）」で印刷します。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="10" y="5" width="40" height="62" fill="#ffe1ec" stroke="#57534c" stroke-dasharray="3 2"/><circle cx="66" cy="50" r="6" fill="none" stroke="#57534c" stroke-width="2"/><circle cx="80" cy="50" r="6" fill="none" stroke="#57534c" stroke-width="2"/><path d="M70 45l18-30M76 45L58 15" stroke="#57534c" stroke-width="2.4"/></svg><div><b>⑥ 切ってうちわに貼る</b><p>切り取り線に沿って切ります。</p></div></li>
       </ol>
     </details>
   </section>
@@ -278,12 +278,12 @@ dialog.sheet.full{max-width:none;width:100%;height:100dvh;max-height:100dvh;marg
         <label class="u-only">柄の長さ（mm）<input name="handle" type="number" inputmode="decimal" step="1" min="0" max="400" value="130"></label>
         <button class="btn btn-primary" type="submit">追加する</button>
         <details class="guide wide u-only" open>
-          <summary>写真で測るコツ（画像つき）</summary>
+          <summary>写真で測る手順</summary>
           <ol>
-            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" fill="#5a4a3c"/><use href="#g-u" x="8" y="6" width="40" height="62" fill="#fff" stroke="#ccc"/><rect x="56" y="12" width="32" height="45" fill="#fff"/><text x="72" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#57534c">A4</text></svg><div><b>① A4用紙をうちわの横に置く</b><p>床や机に並べて、うちわと同じ高さにします。紙の角がくっきり見えるよう、濃い色の床や机の上がおすすめ。カードや定規でも測れますが、A4用紙が一番正確です。</p></div></li>
-            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="26" y="4" width="44" height="64" rx="7" fill="#1e1c19"/><rect x="30" y="10" width="36" height="52" rx="3" fill="#4a4038"/><circle cx="48" cy="36" r="13" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="49" cy="35" r="5" fill="#2ecc71"/><path d="M48 21v30M33 36h30" stroke="rgba(255,255,255,.5)" stroke-width="1"/><text x="48" y="58" text-anchor="middle" font-size="7" fill="#fff">水平OK</text></svg><div><b>② 真上から水平に撮る</b><p>「カメラで撮って測る」で、真ん中の水平表示が緑になってから撮影します。少し離れて「2倍」にするとゆがみが減ります。うちわと紙が全部、枠に入るようにします。</p></div></li>
-            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" fill="#5a4a3c"/><path d="M14 14L66 10 72 62 10 58z" fill="#fff"/><g fill="#e0246b" stroke="#fff"><circle cx="14" cy="14" r="3.5"/><circle cx="66" cy="10" r="3.5"/><circle cx="72" cy="62" r="3.5"/><circle cx="10" cy="58" r="3.5"/></g><circle cx="80" cy="24" r="14" fill="#5a4a3c" stroke="#fff" stroke-width="2"/><path d="M68 18h8v18" fill="none" stroke="#fff" stroke-width="5"/><path d="M80 12v24M68 24h24" stroke="#ff3d8b" stroke-width="1"/></svg><div><b>③ 紙の角を4つタップ</b><p>指を置くとルーペで拡大されます。離した所に点が付き、角の位置は自動で細かく補正されます。斜めに撮れていても、遠近のゆがみを直して計算します。</p></div></li>
-            <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="28" y="3" width="40" height="66" fill="#bfe3f5" stroke="#57534c"/><g fill="#e0246b" stroke="#fff"><circle cx="29" cy="24" r="3"/><circle cx="67" cy="24" r="3"/><circle cx="48" cy="4" r="3"/><circle cx="48" cy="36" r="3"/><circle cx="48" cy="45" r="3"/><circle cx="48" cy="68" r="3"/></g><g font-size="7" font-weight="700" fill="#1e1c19"><text x="18" y="27">1</text><text x="72" y="27">2</text><text x="53" y="8">3</text><text x="53" y="38">4</text><text x="53" y="48">5</text><text x="53" y="70">6</text></g></svg><div><b>④ うちわを6点タップ</b><p>画面上の指示どおり、面の左端 → 右端 → 上端 → 紙の下端 → 柄の付け根 → 柄の先。数値が自動で入るので、確かめて「追加する」を押します。</p></div></li>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" fill="#5a4a3c"/><use href="#g-u" x="8" y="6" width="40" height="62" fill="#fff" stroke="#ccc"/><rect x="56" y="12" width="32" height="45" fill="#fff"/><text x="72" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#57534c">A4</text></svg><div><b>① A4用紙をうちわの横に置く</b><p>濃い色の床や机に並べます。</p></div></li>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="26" y="4" width="44" height="64" rx="7" fill="#1e1c19"/><rect x="30" y="10" width="36" height="52" rx="3" fill="#4a4038"/><circle cx="48" cy="36" r="13" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="49" cy="35" r="5" fill="#2ecc71"/><path d="M48 21v30M33 36h30" stroke="rgba(255,255,255,.5)" stroke-width="1"/><text x="48" y="58" text-anchor="middle" font-size="7" fill="#fff">水平OK</text></svg><div><b>② 真上から水平に撮る</b><p>水平表示が緑になったら撮ります。</p></div></li>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" fill="#5a4a3c"/><path d="M14 14L66 10 72 62 10 58z" fill="#fff"/><g fill="#e0246b" stroke="#fff"><circle cx="14" cy="14" r="3.5"/><circle cx="66" cy="10" r="3.5"/><circle cx="72" cy="62" r="3.5"/><circle cx="10" cy="58" r="3.5"/></g><circle cx="80" cy="24" r="14" fill="#5a4a3c" stroke="#fff" stroke-width="2"/><path d="M68 18h8v18" fill="none" stroke="#fff" stroke-width="5"/><path d="M80 12v24M68 24h24" stroke="#ff3d8b" stroke-width="1"/></svg><div><b>③ 紙の角を4つタップ</b><p>指を離した所に点が付きます。</p></div></li>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="28" y="3" width="40" height="66" fill="#bfe3f5" stroke="#57534c"/><g fill="#e0246b" stroke="#fff"><circle cx="29" cy="24" r="3"/><circle cx="67" cy="24" r="3"/><circle cx="48" cy="4" r="3"/><circle cx="48" cy="36" r="3"/><circle cx="48" cy="45" r="3"/><circle cx="48" cy="68" r="3"/></g><g font-size="7" font-weight="700" fill="#1e1c19"><text x="18" y="27">1</text><text x="72" y="27">2</text><text x="53" y="8">3</text><text x="53" y="38">4</text><text x="53" y="48">5</text><text x="53" y="70">6</text></g></svg><div><b>④ うちわを6点タップ</b><p>画面の指示どおりにタップします。</p></div></li>
           </ol>
         </details>
       </form>
@@ -342,9 +342,9 @@ dialog.sheet.full{max-width:none;width:100%;height:100dvh;max-height:100dvh;marg
   <div class="sheet-body ex-body">
     <p class="ex-summary num" id="exSummary"></p>
     <canvas id="proof" aria-label="白フチを含む印刷イメージ"></canvas>
-    <p id="cutWarn" hidden>うちわの一部が印刷範囲外です。用紙の位置やサイズを確認してください。</p>
-    <label class="check-row"><input type="checkbox" id="guideChk">うちわの形の線も印刷する（切り取り用）</label>
-    <div class="check-row"><input type="checkbox" id="inkChk" aria-label="インク節約"><label for="inkChk">インク節約：線から</label><input id="inkMm" type="number" inputmode="decimal" class="size-input num" min="0" max="200" style="width:64px;min-height:36px" aria-label="残す幅（mm）"><label for="inkChk">mm外は印刷しない</label></div>
+    <p id="cutWarn" hidden>うちわの一部が印刷されません</p>
+    <label class="check-row"><input type="checkbox" id="guideChk">切り取り線を印刷</label>
+    <div class="check-row"><input type="checkbox" id="inkChk" aria-label="インク節約"><label for="inkChk">インク節約：線の外</label><input id="inkMm" type="number" inputmode="decimal" class="size-input num" min="0" max="200" style="width:64px;min-height:36px" aria-label="線の外に残す幅（mm）"><label for="inkChk">mmまで印刷</label></div>
     <div class="ex-actions">
       <button class="btn btn-primary" id="smash" hidden disabled>PrintSmashで開く</button>
       <button class="btn btn-primary" id="shareBtn" disabled>PDFを共有</button>
@@ -891,18 +891,18 @@ function updateControls() {
   const out = [];
   if (has) {
     const h = imgH(), dpi = st.img.pxW / (st.it.w / 25.4);
-    out.push(`<span>画像 ${fmt(st.it.w)}×${fmt(h)}mm・${Math.round(dpi)}dpi</span>`);
+    
     const b = bboxOf(corners(st.it.x, st.it.y, st.it.w, h, st.it.rot).map(toPaper));
     const e = 0.05;
     if (topShort) {
-      out.push('<span class="warn">▲ 上端を覆えません。用紙か画像を変更してください</span>');
+      out.push('<span class="warn">▲ 上端まで届きません</span>');
     } else if (cutOutside()) {
-      out.push('<span class="warn">▲ うちわが印刷範囲を超えています</span>');
+      out.push('<span class="warn">▲ うちわの一部が印刷されません</span>');
     } else if (b.x0 < marginMm() - e || b.y0 < marginMm() - e || b.x1 > P.w - marginMm() + e || b.y1 > P.h - marginMm() + e) {
-      out.push('<span class="warn">▲ 画像の一部が印刷範囲の外</span>');
+      out.push('<span class="warn">▲ 画像の一部が印刷されません</span>');
     }
   } else {
-    out.push(`<span>うちわ ${fmt(U.w)}×${fmt(U.h)}mm／用紙 ${fmt(P.w)}×${fmt(P.h)}mm</span>`);
+    
   }
   $('status').innerHTML = out.join('');
 }
@@ -1148,7 +1148,7 @@ const ph = { cv: null, cx: null, ref: 'a4', pts: [], cal: null, view: { s: 1, ox
 const refCount = () => ph.ref === 'ruler' ? 2 : 4;
 const pdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function phSteps() {
-  const r = ph.ref === 'ruler' ? ['定規の目盛りを1点（例：0cm）', '定規のもう1点（例：10cm）'] : [1, 2, 3, 4].map(i => `${REFS[ph.ref].name}の角 ${i}/4（順番は自由）`);
+  const r = ph.ref === 'ruler' ? ['定規の目盛りを1点（例：0cm）', '定規のもう1点（例：10cm）'] : [1, 2, 3, 4].map(i => `${REFS[ph.ref].name}の角（${i}/4）`);
   return [...r, ...U_STEPS];
 }
 function phRender() {
@@ -1336,12 +1336,11 @@ function calibrate() {
   let msg;
   if (ph.ref === 'ruler') {
     const mm = Number($('phRulerMm').value), L = pdist(P[0], P[1]);
-    if (!(mm > 0)) { ph.pts.pop(); $('phStatus').textContent = '定規の2点の間の長さ（mm）を入れてください'; return; }
-    let k = mm / L; msg = '目盛りを読み取れなかったので、タップした2点で縮尺を計算しました';
+    if (!(mm > 0)) { ph.pts.pop(); $('phStatus').textContent = '定規の2点の間の長さを入れてください'; return; }
+    let k = mm / L; msg = '';
     const p = rulerPeriod(P[0], P[1], L / mm);
-    if (p && Math.abs(L / p - mm) / mm < 0.03) { k = 1 / p; msg = `目盛りを読み取って縮尺を補正しました（タップとの差 ${(Math.abs(L / p - mm) / mm * 100).toFixed(1)}%）`; }
+    if (p && Math.abs(L / p - mm) / mm < 0.03) k = 1 / p;
     ph.cal = { k };
-    msg += '。定規はうちわと同じ高さに置き、真上から撮った写真で使ってください';
   } else {
     const R = clamp(Math.round(14 / ph.view.s), 12, 80);
     const C = P.map(p => refineCorner(p, R));
@@ -1352,10 +1351,9 @@ function calibrate() {
     const dst = e[0] + e[2] >= e[1] + e[3] ? [[0, 0], [Lm, 0], [Lm, Sm], [0, Sm]] : [[0, 0], [Sm, 0], [Sm, Lm], [0, Lm]];
     ph.cal = { H: homography(O.map(p => [p.x, p.y]), dst) };
     const ok = C.filter(c => c.ok).length;
-    msg = ok === 4 ? '角の位置を4か所とも自動で補正し、遠近のゆがみを直しました'
-      : `角の自動補正は${ok}/4か所でした。「戻る」でルーペを見ながら角に合わせ直すと正確になります`;
+    msg = ok === 4 ? '' : '角がずれています。「戻る」で打ち直せます';
   }
-  $('phStatus').textContent = msg + (ph.note ? `（${ph.note}）` : '');
+  $('phStatus').textContent = msg;
 }
 function toMMpt(p) {
   const H = ph.cal.H;
@@ -1386,7 +1384,7 @@ async function openMeasure(blob, tilt = null) {
   const x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
   Object.assign(ph, { cv: c, cx: x, pts: [], cal: null, touch: null, tilt });
-  ph.note = tilt == null ? '' : `撮影時の傾き ${tilt.toFixed(1)}°`;
+  ph.note = '';
   $('phStatus').textContent = ph.note;
   $('photoSheet').showModal(); requestAnimationFrame(phRender);
 }
@@ -1402,7 +1400,7 @@ async function openCamera() {
     ? DeviceOrientationEvent.requestPermission().catch(() => null) : null; // iPhone は操作の直後に許可を求める
   try {
     cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } } });
-  } catch (_) { alert('カメラを使えませんでした。「撮った写真から測る」で、撮影済みの写真を選んでください。'); return; }
+  } catch (_) { alert('カメラを使えません。「撮った写真から測る」を使ってください。'); return; }
   await permit;
   cam.track = cam.stream.getVideoTracks()[0]; cam.tilt = null; cam.zoom = 1;
   const v = $('camVideo'); v.srcObject = cam.stream; v.play().catch(() => {});
@@ -1428,17 +1426,17 @@ function camLoop() {
   x.setLineDash([10, 6]); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.9)';
   x.strokeRect(rx + rw * 0.05, ry + rh * 0.05, rw * 0.9, rh * 0.9); x.setLineDash([]);
   x.font = '600 15px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 4;
-  x.fillText('うちわ全体とA4用紙を枠に入れ、真上から', w / 2, 28);
+  x.fillText('うちわとA4用紙を枠に入れる', w / 2, 28);
   const t = cam.tilt, cx = w / 2, cy = h / 2, R = 44;
   x.beginPath(); x.arc(cx, cy, R, 0, 7); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke();
   x.beginPath(); x.arc(cx, cy, 8, 0, 7); x.stroke();
-  let level = 'none', label = '傾きセンサーなし（できるだけ真上から）';
+  let level = 'none', label = '真上から撮ってください';
   if (t) {
     level = t.t < 2 ? 'ok' : t.t < 5 ? 'mid' : 'bad';
     const col = { ok: '#2ecc71', mid: '#f5b800', bad: '#ff4d4d' }[level];
     const bx = clamp(t.g * 4, -R + 10, R - 10), by = clamp(t.b * 4, -R + 10, R - 10);
     x.beginPath(); x.arc(cx + bx, cy + by, 10, 0, 7); x.fillStyle = col; x.fill();
-    label = `傾き ${t.t.toFixed(1)}°  ${level === 'ok' ? '水平OK' : '緑になるまで水平に'}`;
+    label = level === 'ok' ? '水平OK' : '水平にしてください';
   }
   x.fillStyle = '#fff'; x.fillText(label, cx, cy + R + 26); x.shadowBlur = 0;
   $('camShot').dataset.level = level;
@@ -1564,7 +1562,7 @@ function drawProof() {
     }
   }
   $('cutWarn').hidden = !topShort && !cutOutside();
-  $('cutWarn').textContent = topShort ? '上端を覆えません。用紙か画像を変更してください。' : 'うちわの一部が印刷範囲外です。用紙の位置やサイズを確認してください。';
+  $('cutWarn').textContent = topShort ? '上端まで届きません' : 'うちわの一部が印刷されません';
 }
 let pdfRun = 0;
 async function preparePdf() {
@@ -1588,7 +1586,7 @@ async function preparePdf() {
     $('shareBtn').hidden = !canShare;
     $('dlBtn').className = canShare ? 'btn' : 'btn btn-primary';
     $('smash').disabled = false; $('shareBtn').disabled = false; $('dlBtn').disabled = false;
-    status.textContent = `準備できました（${(blob.size / 1048576).toFixed(1)}MB）`;
+    status.textContent = '';
   } catch (err) {
     if (run !== pdfRun) return;
     status.textContent = 'PDFを作れませんでした。画像を小さくしてもう一度お試しください。';
@@ -1599,7 +1597,7 @@ $('pdfBtn').addEventListener('click', () => {
   const P = paperDims(), Pd = curPaperDef();
   const orient = prefs.orient === 'landscape' ? '横' : '縦';
   $('exSummary').textContent = `${Pd.name} ${orient}（${fmt(P.w)}×${fmt(P.h)}mm）・白フチ${marginMm()}mm`;
-  $('exNote').textContent = `コンビニのコピー機では、用紙サイズを「${Pd.name}」にして「原寸（等倍）」で印刷してください。「用紙に合わせる」を選ぶと大きさが変わります。白フチは四辺約${marginMm()}mmの想定です。実際の幅は機種によって変わります。`;
+  $('exNote').textContent = `コピー機では「${Pd.name}」「原寸（等倍）」で印刷`;
   $('guideChk').checked = !!prefs.guide;
   $('inkChk').checked = !!prefs.ink; $('inkMm').value = prefs.inkMm;
   $('exportSheet').showModal();
@@ -1624,7 +1622,7 @@ async function sendPdf(direct) {
         return;
       }
       await Share.share({ title: st.pdf.name, files: [w.uri] });
-    } catch (err) { if (!/cancel/i.test(String(err && err.message))) $('exStatus').textContent = '共有できませんでした：' + (err && err.message); }
+    } catch (err) { if (!/cancel/i.test(String(err && err.message))) $('exStatus').textContent = '共有できませんでした'; }
     return;
   }
   try { await navigator.share({ files: [st.pdf.file], title: st.pdf.name }); }
