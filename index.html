@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf8f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="うちわ割付">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>うちわ割付</title>
+<style>
+:root{
+  --well:#363431;
+  --deck:#faf8f5;
+  --ink:#1e1c19;
+  --ink-2:#57534c;
+  --line:#dcd7cf;
+  --field:#ffffff;
+  --field-line:#857f75;
+  --groove:#ebe7e1;
+  --accent:#b3124c;
+  --accent-ink:#ffffff;
+  --warn:#8a4b00;
+  --r:8px;
+  --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%;margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--deck);line-break:strict;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1f5fbf;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 12px) 6px calc(env(safe-area-inset-left) + 12px);
+  border-bottom:1px solid var(--line)}
+h1{font-size:17px;font-weight:700;margin:0;letter-spacing:.02em}
+
+.stage{position:relative;background:var(--well);min-height:0;overflow:hidden}
+#view{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#view:focus-visible{outline:3px solid #8fb6ff;outline-offset:-3px}
+.legend{position:absolute;left:10px;top:8px;margin:0;font-size:13px;color:#e9e5de;pointer-events:none}
+.legend span{display:inline-block;width:18px;border-top:2px dashed #e9e5de;vertical-align:middle;margin-right:6px}
+.toggle-dim{position:absolute;right:8px;top:6px}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none}
+.empty > *{pointer-events:auto}
+.empty p{margin:0;color:#f1ede6;font-size:13px;background:rgba(30,28,25,.72);padding:4px 10px;border-radius:6px}
+.empty[hidden]{display:none}
+
+.deck{display:grid;gap:6px;padding:8px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px);border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0}
+.row > .label{font-size:13px;color:var(--ink-2);width:64px;flex-shrink:0}
+.row.scroll{overflow-x:auto;scrollbar-width:none}
+.row.scroll::-webkit-scrollbar{display:none}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:var(--r);
+  border:1px solid var(--field-line);background:var(--field);font-size:15px;white-space:nowrap;flex-shrink:0;cursor:pointer;
+  transition:background-color .14s ease-out,border-color .14s ease-out}
+.btn:active{background:var(--groove)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn-primary:active{background:#8f0e3c}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn-small{min-height:36px;padding:0 10px}
+.btn:disabled{opacity:.42;cursor:default}
+.on-well{background:rgba(30,28,25,.72);color:#f4f1ec;border-color:rgba(244,241,236,.55);min-height:34px;font-size:13px}
+.on-well[aria-pressed="true"]{background:#f4f1ec;color:var(--ink);border-color:#f4f1ec}
+
+.picker{flex:1;min-width:0;justify-content:space-between;text-align:left}
+.picker .v{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.picker .d{color:var(--ink-2);font-size:13px}
+.picker .caret{color:var(--ink-2);font-size:12px}
+
+.seg{display:inline-flex;flex-shrink:0;background:var(--groove);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;min-height:36px;padding:0 14px;border-radius:7px;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--field);color:var(--ink);box-shadow:0 0 0 1px var(--field-line)}
+
+.size-input{width:76px;min-height:40px;padding:0 8px;border:1px solid var(--field-line);border-radius:var(--r);background:var(--field);font-size:16px;text-align:right}
+.unit{font-size:13px;color:var(--ink-2)}
+input[type=range]{flex:1;min-width:60px;accent-color:var(--accent);height:40px}
+.angle{min-width:52px;text-align:center;font-size:15px}
+.status{font-size:13px;color:var(--ink-2);min-height:20px;display:flex;gap:12px;flex-wrap:wrap}
+.status .warn{color:var(--warn)}
+
+/* シート */
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:86dvh;border-radius:14px 14px 0 0;background:var(--deck);color:var(--ink);box-shadow:0 -4px 24px rgba(0,0,0,.25)}
+dialog.sheet::backdrop{background:rgba(20,18,16,.45)}
+dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){dialog.sheet[open]{animation:fade .12s linear}@keyframes fade{from{opacity:0}to{opacity:1}}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);margin:0}
+.sheet-head h2{font-size:17px;margin:0}
+.sheet-body{overflow:auto;padding:0 0 calc(env(safe-area-inset-bottom) + 12px)}
+.group-title{font-size:13px;color:var(--ink-2);padding:12px 16px 4px;margin:0}
+.item{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.item-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 8px 0 16px;border:0;background:transparent;text-align:left;cursor:pointer}
+.item-main .nm{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-main .dm{font-size:13px;color:var(--ink-2);white-space:nowrap}
+.item-main .ck{width:18px;color:var(--accent);font-weight:700;text-align:center}
+.item[data-current="true"] .item-main{background:#f3e6eb}
+.icon-btn{width:48px;flex-shrink:0;border:0;background:transparent;font-size:20px;cursor:pointer;color:#8d877d}
+.icon-btn[aria-pressed="true"]{color:#c98a00}
+.del-btn{flex-shrink:0;border:0;background:transparent;font-size:13px;color:var(--ink-2);padding:0 12px;cursor:pointer}
+.diagram{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:12px 8px 8px;border-bottom:1px solid var(--line)}
+.fig{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid transparent;border-radius:10px;background:transparent;cursor:pointer}
+.fig[aria-pressed="true"]{border-color:var(--accent);background:#f3e6eb}
+.fig .cap{display:grid;justify-items:center;gap:2px}
+.fig .cap b{font-size:13px;font-weight:600}
+.fig .cap span{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.add{padding:12px 16px 0}
+.add summary{font-size:15px;cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-weight:600}
+.add-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:4px 0 8px}
+.add-form label{display:grid;gap:4px;font-size:13px;color:var(--ink-2)}
+.add-form label.wide{grid-column:1 / -1}
+.add-form input{min-height:44px;padding:0 10px;border:1px solid var(--field-line);border-radius:var(--r);background:var(--field);font-size:16px;color:var(--ink)}
+.add-form .btn{grid-column:1 / -1}
+.ex-body{padding:16px;display:grid;gap:14px}
+.ex-body p{margin:0}
+.ex-summary{font-size:17px;font-weight:600}
+.check-row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.check-row input{width:22px;height:22px;accent-color:var(--accent)}
+.ex-actions{display:flex;gap:10px;flex-wrap:wrap}
+.ex-actions .btn{flex:1;min-height:48px}
+.note{font-size:13px;color:var(--ink-2);line-height:1.6}
+#exStatus{font-size:13px;color:var(--ink-2);min-height:20px}
+
+@media (min-width:900px){
+  .app{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
+  header{grid-column:1 / -1}
+  .deck{border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto}
+  dialog.sheet{margin:auto;border-radius:14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>うちわ割付</h1>
+    <button id="pdfBtn" class="btn btn-primary" disabled>PDFを作る</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="view" tabindex="0" aria-label="配置の確認画面。ドラッグで移動、2本指で拡大縮小と回転"></canvas>
+    <p class="legend"><span></span>印刷できる範囲</p>
+    <button id="dimBtn" class="btn on-well toggle-dim" aria-pressed="true">外側を暗く</button>
+    <div class="empty" id="empty">
+      <button class="btn btn-primary" id="pickImgBtn">画像を選ぶ</button>
+      <p>別アプリで作った PNG・JPEG を読み込みます</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+  </main>
+
+  <section class="deck" aria-label="設定">
+    <div class="row">
+      <span class="label">うちわ</span>
+      <button class="btn picker" id="uchiwaPicker"><span class="v" id="uchiwaName"></span><span class="d num" id="uchiwaDim"></span><span class="caret" aria-hidden="true">▼</span></button>
+    </div>
+    <div class="row">
+      <span class="label">用紙</span>
+      <button class="btn picker" id="paperPicker"><span class="v" id="paperName"></span><span class="d num" id="paperDim"></span><span class="caret" aria-hidden="true">▼</span></button>
+      <div class="seg" role="group" aria-label="用紙の向き">
+        <button id="orientP" aria-pressed="false">縦</button><button id="orientL" aria-pressed="true">横</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="label">動かす</span>
+      <div class="seg" role="group" aria-label="ドラッグで動かす対象">
+        <button id="tgtImg" aria-pressed="true">画像</button><button id="tgtUchiwa" aria-pressed="false">うちわ</button>
+      </div>
+      <span style="flex:1"></span>
+      <button class="btn btn-small" id="changeImgBtn">画像を変更</button>
+    </div>
+    <div class="row">
+      <span class="label" id="rotLabel">回転</span>
+      <button class="btn btn-small num" data-rot="-90" aria-label="左に90度">−90°</button>
+      <button class="btn btn-small num" data-rot="-1" aria-label="左に1度">−1°</button>
+      <span class="angle num" id="angleOut">0°</span>
+      <button class="btn btn-small num" data-rot="1" aria-label="右に1度">+1°</button>
+      <button class="btn btn-small num" data-rot="90" aria-label="右に90度">+90°</button>
+    </div>
+    <div class="row">
+      <label class="label" for="sizeInput">画像の幅</label>
+      <input class="size-input num" id="sizeInput" type="number" inputmode="decimal" step="0.5" min="5" max="3000">
+      <span class="unit">mm</span>
+      <input type="range" id="sizeRange" min="10" max="900" step="0.5" aria-label="画像の幅">
+    </div>
+    <div class="row scroll">
+      <button class="btn btn-small" id="fitUchiwaBtn" aria-label="画像をうちわに合わせる">うちわに合わせる</button>
+      <button class="btn btn-small" id="fitPaperBtn" aria-label="画像を用紙に収める">用紙に収める</button>
+      <button class="btn btn-small" id="centerBtn">中央へ</button>
+    </div>
+    <div class="status num" id="status" role="status"></div>
+  </section>
+</div>
+
+<dialog class="sheet" id="pickSheet" aria-labelledby="pickTitle">
+  <form method="dialog" class="sheet-head">
+    <h2 id="pickTitle">サイズ</h2>
+    <button class="btn btn-ghost" value="close">閉じる</button>
+  </form>
+  <div class="sheet-body">
+    <div class="diagram" id="pickDiagram"></div>
+    <div id="pickList"></div>
+    <details class="add" id="addBox">
+      <summary>サイズを追加</summary>
+      <form class="add-form" id="addForm">
+        <label class="wide">名前<input name="name" required maxlength="24" placeholder="例：手持ちのうちわ"></label>
+        <label>横（mm）<input name="w" type="number" inputmode="decimal" step="0.5" min="20" max="1000" required></label>
+        <label>縦（mm）<input name="h" type="number" inputmode="decimal" step="0.5" min="20" max="1000" required></label>
+        <label class="wide" id="handleField">柄の長さ（mm）<input name="handle" type="number" inputmode="decimal" step="1" min="0" max="400" value="130"></label>
+        <button class="btn btn-primary" type="submit">追加する</button>
+      </form>
+    </details>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="exportSheet" aria-labelledby="exTitle">
+  <form method="dialog" class="sheet-head">
+    <h2 id="exTitle">PDFを作る</h2>
+    <button class="btn btn-ghost" value="close">閉じる</button>
+  </form>
+  <div class="sheet-body ex-body">
+    <p class="ex-summary num" id="exSummary"></p>
+    <label class="check-row"><input type="checkbox" id="guideChk">うちわの形の線も印刷する（切り取り用）</label>
+    <div class="ex-actions">
+      <button class="btn btn-primary" id="shareBtn" disabled>共有・保存</button>
+      <button class="btn" id="dlBtn" disabled>ダウンロード</button>
+    </div>
+    <p id="exStatus" role="status"></p>
+    <p class="note" id="exNote"></p>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- 定数 ---------- */
+const MARGIN = 5;                 // コンビニ複合機で印刷されない周囲の幅（約5mm）
+const MM2PT = 72 / 25.4;
+const PREF_KEY = 'uchiwa-warituke:v1';
+const UCHIWA_PRESETS = [
+  // w,h: 骨を含む面の外形 / pw,ph: 紙を貼る部分（目安）/ handle: 柄の長さ
+  { id: 'jumbo',   name: 'ジャンボ',   w: 295, h: 285, pw: 290, ph: 244, handle: 135, color: '#f07178' },
+  { id: 'regular', name: 'レギュラー', w: 243, h: 215, pw: 238, ph: 184, handle: 130, color: '#36b3e6' },
+  { id: 'compact', name: 'コンパクト', w: 195, h: 175, pw: 192, ph: 151, handle: 105, color: '#5cbf9b' },
+  { id: 'middle',  name: 'ミドル',     w: 171, h: 151, pw: 167, ph: 129, handle: 90,  color: '#f0a45c' },
+  { id: 'round',   name: '丸抜き',     w: 210, h: 210, pw: 206, ph: 206, handle: 0, shape: 'round', hole: 32, color: '#7cc4ea' },
+];
+const PAPER_PRESETS = [
+  { id: 'A4',     name: 'A4',     w: 210, h: 297 },
+  { id: 'A3',     name: 'A3',     w: 297, h: 420 },
+  { id: 'B4',     name: 'B4',     w: 257, h: 364 },
+  { id: 'B5',     name: 'B5',     w: 182, h: 257 },
+  { id: 'hagaki', name: 'はがき', w: 100, h: 148 },
+];
+const DEFAULT_PREFS = {
+  fav: { uchiwa: ['jumbo'], paper: ['A4'] },
+  custom: { uchiwa: [], paper: [] },
+  uchiwaId: 'jumbo', paperId: 'A4', orient: 'landscape', dim: true, guide: false,
+};
+
+/* ---------- 設定の保存 ---------- */
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY));
+    if (p && typeof p === 'object') {
+      return {
+        ...DEFAULT_PREFS, ...p,
+        fav: { ...DEFAULT_PREFS.fav, ...(p.fav || {}) },
+        custom: { ...DEFAULT_PREFS.custom, ...(p.custom || {}) },
+      };
+    }
+  } catch (_) { /* 壊れた保存値は既定に戻す */ }
+  return JSON.parse(JSON.stringify(DEFAULT_PREFS));
+}
+let prefs = loadPrefs();
+function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} }
+
+const allUchiwa = () => [...UCHIWA_PRESETS, ...prefs.custom.uchiwa];
+const allPaper  = () => [...PAPER_PRESETS, ...prefs.custom.paper];
+const curUchiwa = () => allUchiwa().find(u => u.id === prefs.uchiwaId) || UCHIWA_PRESETS[0];
+const curPaperDef = () => allPaper().find(p => p.id === prefs.paperId) || PAPER_PRESETS[0];
+function paperDims() {
+  const p = curPaperDef();
+  const a = Math.min(p.w, p.h), b = Math.max(p.w, p.h);
+  return prefs.orient === 'landscape' ? { w: b, h: a } : { w: a, h: b };
+}
+
+/* ---------- 状態 ---------- */
+const st = {
+  img: null,                         // { full, preview, pxW, pxH, name }
+  it: { x: 0, y: 0, w: 100, rot: 0 }, // 画像：中心(mm)・幅(mm)・回転(度, 時計回り)
+  ut: { x: 0, y: 0, rot: 0 },         // うちわ面：外接枠の中心(mm)・回転
+  target: 'image',
+  view: { s: 1, ox: 0, oy: 0 },       // 画面px = o + mm * s
+  pdf: null,
+};
+{ const P = paperDims(); st.ut.x = P.w / 2; st.ut.y = P.h / 2; st.it.x = P.w / 2; st.it.y = P.h / 2; }
+
+/* ---------- 幾何 ---------- */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rad = d => d * Math.PI / 180;
+function normAngle(d) { d = ((d % 360) + 360) % 360; if (d > 180) d -= 360; return Math.round(d * 100) / 100; }
+function snapAngle(d) { const q = Math.round(d / 90) * 90; return Math.abs(d - q) < 4 ? q : d; }
+function makeT(t) {
+  const r = rad(t.rot), c = Math.cos(r), s = Math.sin(r);
+  return ([x, y]) => [t.x + x * c - y * s, t.y + x * s + y * c];
+}
+// うちわ面の外形（外接枠 W×H、中心原点、y下向き）。上が丸く、下がやや細い形。
+function uchiwaSegments(W, H) {
+  const X = f => f * W, Y = f => -H / 2 + f * H;
+  return {
+    start: [0, Y(1)],
+    curves: [
+      [X(.16), Y(1),   X(.30), Y(.97), X(.38), Y(.90)],
+      [X(.47), Y(.80), X(.5),  Y(.68), X(.5),  Y(.5)],
+      [X(.5),  Y(.224),X(.276),Y(0),   X(0),   Y(0)],
+      [X(-.276),Y(0),  X(-.5), Y(.224),X(-.5), Y(.5)],
+      [X(-.5), Y(.68), X(-.47),Y(.80), X(-.38),Y(.90)],
+      [X(-.30),Y(.97), X(-.16),Y(1),   X(0),   Y(1)],
+    ],
+  };
+}
+function segPath(ctx, seg, T) {
+  const p = T(seg.start); ctx.moveTo(p[0], p[1]);
+  for (const c of seg.curves) {
+    const a = T([c[0], c[1]]), b = T([c[2], c[3]]), d = T([c[4], c[5]]);
+    ctx.bezierCurveTo(a[0], a[1], b[0], b[1], d[0], d[1]);
+  }
+  ctx.closePath();
+}
+function polyPath(ctx, poly, T) { poly.forEach((q, i) => { const p = T(q); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+function circlePoly(cx, cy, r, n = 120) { const a = []; for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI; a.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r]); } return a; }
+function sampleSegs(seg, n) {
+  const out = [seg.start]; let p0 = seg.start;
+  for (const c of seg.curves) {
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      out.push([0, 1].map(k => u*u*u*p0[k] + 3*u*u*t*c[k] + 3*u*t*t*c[2+k] + t*t*t*c[4+k]));
+    }
+    p0 = [c[4], c[5]];
+  }
+  return out;
+}
+// うちわの形：外枠・紙を貼る部分（下が骨の扇形でえぐれる）・骨の中心
+const geomCache = new Map();
+function uchiwaGeom(U) {
+  const key = JSON.stringify([U.w, U.h, U.pw, U.ph, U.shape, U.hole]);
+  if (geomCache.has(key)) return geomCache.get(key);
+  let g;
+  const W = U.w, H = U.h, pw = U.pw || W - 5, t = (W - pw) / 2;
+  if (U.shape === 'round') {
+    const r = W / 2;
+    g = { round: true, outerPoly: circlePoly(0, 0, r), paperPoly: circlePoly(0, 0, r - t),
+      hole: U.hole ? circlePoly(0, r * 0.71, U.hole / 2, 48) : null };
+  } else {
+    const ph = U.ph || H * 0.856;
+    const inset = uchiwaSegments(W - 2 * t, H - 2 * t);
+    const R = 0.45 * W, cy = -H / 2 + t + ph + R;
+    const pts = sampleSegs(inset, 60);
+    const inside = p => Math.hypot(p[0], p[1] - cy) < R;
+    const cross = (a, b) => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2, p = [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; (inside(p) === inside(a)) ? lo = m : hi = m; } return [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo]; };
+    let poly = [], started = false;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], ia = inside(a), ib = inside(b);
+      if (!started && ia && !ib) { started = true; poly.push(cross(a, b), b); }
+      else if (started && !ia && ib) { poly.push(cross(a, b)); break; }
+      else if (started) poly.push(b);
+    }
+    if (started && poly.length > 2) {
+      const L = poly[poly.length - 1], Rt = poly[0];
+      const aL = Math.atan2(L[1] - cy, L[0]), aR = Math.atan2(Rt[1] - cy, Rt[0]);
+      for (let i = 1; i < 40; i++) { const a = aL + (aR - aL) * i / 40; poly.push([Math.cos(a) * R, cy + Math.sin(a) * R]); }
+    } else poly = pts;
+    g = { round: false, outer: uchiwaSegments(W, H), outerPoly: sampleSegs(uchiwaSegments(W, H), 30), paperPoly: poly,
+      circle: { cy, r: R }, hub: [0, H / 2 - 0.03 * H] };
+  }
+  const b = bboxOf(g.paperPoly);
+  g.paperBox = { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  geomCache.set(key, g);
+  return g;
+}
+// 骨・柄・縁を描く（ctx は mm 座標）
+function drawFrame(ctx, U, T, px, opt = {}) {
+  const G = uchiwaGeom(U);
+  const plastic = opt.plastic || 'rgba(247,247,245,0.92)', edge = opt.edge || 'rgba(0,0,0,.35)';
+  if (!G.round && U.handle) {
+    const hw = Math.min(22, U.w * 0.08);
+    ctx.beginPath(); polyPath(ctx, [[-hw / 2, U.h / 2 - 0.06 * U.h], [hw / 2, U.h / 2 - 0.06 * U.h], [hw / 2, U.h / 2 + U.handle], [-hw / 2, U.h / 2 + U.handle]], T);
+    ctx.fillStyle = plastic; ctx.fill(); ctx.lineWidth = px; ctx.strokeStyle = edge; ctx.stroke();
+  }
+  // 縁（外枠と紙の間）
+  ctx.beginPath(); polyPath(ctx, G.outerPoly, T); polyPath(ctx, G.paperPoly, T);
+  if (G.hole) polyPath(ctx, G.hole, T);
+  ctx.fillStyle = opt.band || 'rgba(247,247,245,0.3)'; ctx.fill('evenodd');
+  if (!G.round) {
+    // 骨（扇形）
+    ctx.save(); ctx.beginPath(); segPath(ctx, G.outer, T); ctx.clip();
+    ctx.beginPath(); polyPath(ctx, G.paperPoly, T); ctx.rect(-1e4, -1e4, 2e4, 2e4); ctx.clip('evenodd');
+    const hub = G.hub, n = 15, L = U.h;
+    ctx.lineWidth = Math.max(1.5, U.w * 0.009); ctx.lineCap = 'round'; ctx.strokeStyle = plastic;
+    for (let i = 0; i < n; i++) {
+      const a = rad(-78 + 156 * i / (n - 1)), p0 = T(hub), p1 = T([hub[0] + Math.sin(a) * L, hub[1] - Math.cos(a) * L]);
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.beginPath(); polyPath(ctx, G.outerPoly, T); ctx.lineWidth = opt.band ? px : Math.max(px, U.w * 0.008); ctx.strokeStyle = opt.band ? edge : plastic; ctx.stroke();
+}
+function imgH() { return st.img ? st.it.w * st.img.pxH / st.img.pxW : 0; }
+function corners(cx, cy, w, h, rot) {
+  const T = makeT({ x: cx, y: cy, rot });
+  return [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(T);
+}
+function bboxOf(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+/* ---------- 要素 ---------- */
+const $ = id => document.getElementById(id);
+const canvas = $('view'), ctx = canvas.getContext('2d');
+const stage = $('stage');
+
+/* ---------- 表示の合わせ込み ---------- */
+function fitView() {
+  const P = paperDims(), U = curUchiwa();
+  const b = bboxOf([[0, 0], [P.w, P.h], ...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot)]);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  if (!cw || !ch) return;
+  const padTop = 30 / 1, pad = 10;
+  const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+  const s = Math.max(0.05, Math.min((cw - pad * 2) / bw, (ch - pad - padTop) / bh));
+  st.view = { s, ox: (cw - bw * s) / 2 - b.x0 * s, oy: padTop + (ch - pad - padTop - bh * s) / 2 - b.y0 * s };
+  requestRender();
+}
+function uchiwaOutOfView() {
+  const U = curUchiwa(), { s, ox, oy } = st.view;
+  const b = bboxOf(corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot));
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  return ox + b.x0 * s < 0 || oy + b.y0 * s < 0 || ox + b.x1 * s > cw || oy + b.y1 * s > ch;
+}
+
+/* ---------- 描画 ---------- */
+let rafId = 0;
+function requestRender() { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; render(); }); }
+function render() {
+  const dpr = window.devicePixelRatio || 1;
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#363431';
+  ctx.fillRect(0, 0, W, H);
+  const { s, ox, oy } = st.view;
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const px = 1 / s;
+  const P = paperDims(), U = curUchiwa();
+
+  // 用紙の外にはみ出した画像（薄く）
+  if (st.img) { ctx.globalAlpha = 0.28; drawImage(); ctx.globalAlpha = 1; }
+  // 用紙
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, P.w, P.h);
+  if (st.img) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, P.w, P.h); ctx.clip(); drawImage(); ctx.restore(); }
+
+  const G = uchiwaGeom(U), UT = makeT(st.ut);
+  // 紙を貼る部分の外側を暗く
+  if (prefs.dim) {
+    ctx.save(); ctx.beginPath();
+    ctx.rect(-ox / s - 10, -oy / s - 10, cw / s + 20, ch / s + 20);
+    polyPath(ctx, G.paperPoly, UT);
+    if (G.hole) polyPath(ctx, G.hole, UT);
+    ctx.fillStyle = 'rgba(22,20,18,0.55)'; ctx.fill('evenodd'); ctx.restore();
+  }
+
+  // 印刷できる範囲（白の下敷き＋黒の点線で、どんな絵柄の上でも見える）
+  ctx.save();
+  ctx.lineWidth = 2.5 * px; ctx.strokeStyle = 'rgba(255,255,255,.85)';
+  ctx.strokeRect(MARGIN, MARGIN, P.w - 2 * MARGIN, P.h - 2 * MARGIN);
+  ctx.setLineDash([5 * px, 4 * px]); ctx.lineWidth = 1.2 * px; ctx.strokeStyle = '#222';
+  ctx.strokeRect(MARGIN, MARGIN, P.w - 2 * MARGIN, P.h - 2 * MARGIN);
+  ctx.restore();
+
+  // 骨・柄・縁
+  ctx.save(); drawFrame(ctx, U, UT, px); ctx.restore();
+  // 紙を貼る部分の輪郭（切り取り線）
+  ctx.save(); ctx.beginPath(); polyPath(ctx, G.paperPoly, UT);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4.5 * px; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
+  ctx.lineWidth = 2 * px; ctx.strokeStyle = '#e0246b'; ctx.stroke();
+  ctx.restore();
+
+  // 用紙の縁
+  ctx.save(); ctx.lineWidth = 1 * px; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeRect(0, 0, P.w, P.h); ctx.restore();
+}
+function drawImage() {
+  const it = st.it, h = imgH();
+  ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(rad(it.rot));
+  ctx.drawImage(st.img.preview, -it.w / 2, -h / 2, it.w, h);
+  ctx.restore();
+}
+
+/* ---------- 操作：ジェスチャ ---------- */
+const pts = new Map();
+let g = null;
+const targetT = () => st.target === 'image' ? st.it : st.ut;
+function localPt(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function toMM(p) { return { x: (p.x - st.view.ox) / st.view.s, y: (p.y - st.view.oy) / st.view.s }; }
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y) || 1;
+const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+function beginGesture() {
+  const arr = [...pts.values()];
+  if (!arr.length) { g = null; return; }
+  g = { snap: { ...targetT() }, n: arr.length };
+  if (arr.length === 1) g.p0 = arr[0];
+  else { g.mid0 = mid(arr[0], arr[1]); g.d0 = dist(arr[0], arr[1]); g.a0 = ang(arr[0], arr[1]); }
+}
+function canMove() { return st.target === 'uchiwa' || !!st.img; }
+canvas.addEventListener('pointerdown', e => {
+  if (!canMove()) return;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  pts.set(e.pointerId, localPt(e));
+  beginGesture();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId) || !g) return;
+  pts.set(e.pointerId, localPt(e));
+  const arr = [...pts.values()], t = targetT(), s = st.view.s;
+  if (g.n === 1 && arr.length === 1) {
+    t.x = g.snap.x + (arr[0].x - g.p0.x) / s;
+    t.y = g.snap.y + (arr[0].y - g.p0.y) / s;
+  } else if (g.n >= 2 && arr.length >= 2) {
+    const a = arr[0], b = arr[1], m = mid(a, b);
+    let ratio = 1;
+    if (st.target === 'image') {
+      const nw = clamp(g.snap.w * dist(a, b) / g.d0, 5, 3000);
+      ratio = nw / g.snap.w; t.w = nw;
+    }
+    const raw = g.snap.rot + (ang(a, b) - g.a0) * 180 / Math.PI;
+    const rot = snapAngle(raw);
+    const dr = rad(rot - g.snap.rot);
+    const m0 = toMM(g.mid0), m1 = toMM(m);
+    const vx = (g.snap.x - m0.x) * ratio, vy = (g.snap.y - m0.y) * ratio;
+    t.x = m1.x + vx * Math.cos(dr) - vy * Math.sin(dr);
+    t.y = m1.y + vx * Math.sin(dr) + vy * Math.cos(dr);
+    t.rot = normAngle(rot);
+  }
+  changed(false);
+});
+function endPointer(e) {
+  if (!pts.delete(e.pointerId)) return;
+  beginGesture();
+  if (!pts.size) {
+    if (st.target === 'uchiwa' && uchiwaOutOfView()) fitView();
+    changed(true);
+  }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('wheel', e => {
+  if (!st.img) return;
+  e.preventDefault();
+  scaleImageAbout(toMM(localPt(e)), Math.exp(-e.deltaY * 0.0015));
+  changed(true);
+}, { passive: false });
+canvas.addEventListener('keydown', e => {
+  const step = e.shiftKey ? 10 : 1, t = targetT();
+  const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (!d || !canMove()) return;
+  e.preventDefault(); t.x += d[0]; t.y += d[1]; changed(true);
+});
+// iOS Safari の標準ピンチ拡大を抑止
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+function scaleImageAbout(p, f) {
+  const it = st.it, nw = clamp(it.w * f, 5, 3000); f = nw / it.w;
+  it.x = p.x + (it.x - p.x) * f; it.y = p.y + (it.y - p.y) * f; it.w = nw;
+}
+
+/* ---------- 配置コマンド ---------- */
+function containScale(boxW, boxH, rot) {
+  // 回転後の外接枠が boxW×boxH に収まる最大の画像幅
+  const r = rad(rot), c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+  const k = st.img.pxH / st.img.pxW; // h = k*w
+  return Math.min(boxW / (c + k * s), boxH / (s + k * c));
+}
+function fitImageToPaper() {
+  if (!st.img) return;
+  const P = paperDims();
+  const rot = Math.round(st.it.rot / 90) * 90;
+  st.it.rot = normAngle(rot);
+  st.it.w = containScale(P.w - 2 * MARGIN, P.h - 2 * MARGIN, rot);
+  st.it.x = P.w / 2; st.it.y = P.h / 2;
+}
+function fitImageToUchiwa() {
+  if (!st.img) return;
+  const B = uchiwaGeom(curUchiwa()).paperBox;
+  st.it.rot = st.ut.rot;
+  st.it.w = containScale(B.w, B.h, 0);
+  [st.it.x, st.it.y] = makeT(st.ut)([B.cx, B.cy]);
+}
+function centerTarget() {
+  const P = paperDims(), t = targetT();
+  t.x = P.w / 2; t.y = P.h / 2;
+}
+
+/* ---------- 画面の更新 ---------- */
+const fmt = v => (Math.round(v * 10) / 10).toString();
+function changed(final) {
+  requestRender();
+  updateControls();
+  if (final) st.pdf = null;
+}
+function updateControls() {
+  const U = curUchiwa(), Pd = curPaperDef(), P = paperDims();
+  $('uchiwaName').textContent = U.name;
+  $('uchiwaDim').textContent = `${fmt(U.w)}×${fmt(U.h)}`;
+  $('paperName').textContent = Pd.name;
+  $('paperDim').textContent = `${fmt(P.w)}×${fmt(P.h)}`;
+  $('orientP').setAttribute('aria-pressed', prefs.orient === 'portrait');
+  $('orientL').setAttribute('aria-pressed', prefs.orient === 'landscape');
+  $('tgtImg').setAttribute('aria-pressed', st.target === 'image');
+  $('tgtUchiwa').setAttribute('aria-pressed', st.target === 'uchiwa');
+  $('dimBtn').setAttribute('aria-pressed', !!prefs.dim);
+  $('rotLabel').setAttribute('aria-label', st.target === 'image' ? '画像の回転' : 'うちわの回転');
+  $('angleOut').textContent = `${fmt(targetT().rot)}°`;
+
+  const has = !!st.img;
+  $('empty').hidden = has;
+  $('pdfBtn').disabled = !has;
+  ['sizeInput', 'sizeRange', 'fitUchiwaBtn', 'fitPaperBtn', 'changeImgBtn'].forEach(id => $(id).disabled = !has);
+  const rotDisabled = st.target === 'image' && !has;
+  document.querySelectorAll('[data-rot]').forEach(b => b.disabled = rotDisabled);
+  $('centerBtn').disabled = st.target === 'image' && !has;
+  $('centerBtn').setAttribute('aria-label', st.target === 'image' ? '画像を用紙の中央へ' : 'うちわを用紙の中央へ');
+
+  const rng = $('sizeRange');
+  rng.max = Math.max(900, Math.ceil(st.it.w));
+  if (document.activeElement !== $('sizeInput')) $('sizeInput').value = has ? fmt(st.it.w) : '';
+  rng.value = st.it.w;
+
+  const out = [];
+  if (has) {
+    const h = imgH(), dpi = st.img.pxW / (st.it.w / 25.4);
+    out.push(`<span>画像 ${fmt(st.it.w)}×${fmt(h)}mm・${Math.round(dpi)}dpi</span>`);
+    const b = bboxOf(corners(st.it.x, st.it.y, st.it.w, h, st.it.rot));
+    const e = 0.05;
+    if (b.x0 < MARGIN - e || b.y0 < MARGIN - e || b.x1 > P.w - MARGIN + e || b.y1 > P.h - MARGIN + e) {
+      out.push('<span class="warn">▲ 画像の一部が印刷範囲の外</span>');
+    }
+  } else {
+    out.push(`<span>うちわ ${fmt(U.w)}×${fmt(U.h)}mm／用紙 ${fmt(P.w)}×${fmt(P.h)}mm</span>`);
+  }
+  $('status').innerHTML = out.join('');
+}
+
+/* ---------- 画像の読み込み ---------- */
+async function loadImageFile(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image();
+    im.src = url;
+    await im.decode();
+    const pxW = im.naturalWidth, pxH = im.naturalHeight;
+    // 表示用の縮小版（毎フレームの描画を軽くする）
+    const k = Math.min(1, 2048 / Math.max(pxW, pxH));
+    const pv = document.createElement('canvas');
+    pv.width = Math.max(1, Math.round(pxW * k)); pv.height = Math.max(1, Math.round(pxH * k));
+    const pc = pv.getContext('2d'); pc.imageSmoothingQuality = 'high';
+    pc.drawImage(im, 0, 0, pv.width, pv.height);
+    if (st.img && st.img.url) URL.revokeObjectURL(st.img.url);
+    st.img = { full: im, preview: pv, pxW, pxH, name: file.name || 'image', url };
+    st.it.rot = 0;
+    st.target = 'image';
+    fitImageToPaper();
+    changed(true);
+  } catch (err) {
+    URL.revokeObjectURL(url);
+    alert('この画像は読み込めませんでした。PNG か JPEG で保存し直してから選んでください。');
+  }
+}
+$('fileInput').addEventListener('change', e => { loadImageFile(e.target.files[0]); e.target.value = ''; });
+$('pickImgBtn').addEventListener('click', () => $('fileInput').click());
+$('changeImgBtn').addEventListener('click', () => $('fileInput').click());
+
+/* ---------- 操作部 ---------- */
+function changePaper(mutate) {
+  const before = paperDims();
+  mutate();
+  const after = paperDims();
+  const dx = (after.w - before.w) / 2, dy = (after.h - before.h) / 2;
+  st.it.x += dx; st.it.y += dy; st.ut.x += dx; st.ut.y += dy;
+  savePrefs(); fitView(); changed(true);
+}
+$('orientP').addEventListener('click', () => changePaper(() => { prefs.orient = 'portrait'; }));
+$('orientL').addEventListener('click', () => changePaper(() => { prefs.orient = 'landscape'; }));
+$('tgtImg').addEventListener('click', () => { st.target = 'image'; changed(false); });
+$('tgtUchiwa').addEventListener('click', () => { st.target = 'uchiwa'; changed(false); });
+$('dimBtn').addEventListener('click', () => { prefs.dim = !prefs.dim; savePrefs(); changed(false); });
+document.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => {
+  const t = targetT(), d = Number(b.dataset.rot);
+  t.rot = normAngle(Math.abs(d) === 90 ? Math.round((t.rot + d) / 90) * 90 : t.rot + d);
+  if (st.target === 'uchiwa') fitView();
+  changed(true);
+}));
+$('sizeRange').addEventListener('input', e => {
+  if (!st.img) return;
+  scaleImageAbout({ x: st.it.x, y: st.it.y }, Number(e.target.value) / st.it.w);
+  changed(true);
+});
+$('sizeInput').addEventListener('change', e => {
+  const v = Number(e.target.value);
+  if (st.img && v >= 5 && v <= 3000) scaleImageAbout({ x: st.it.x, y: st.it.y }, v / st.it.w);
+  e.target.value = fmt(st.it.w);
+  changed(true);
+});
+$('fitUchiwaBtn').addEventListener('click', () => { fitImageToUchiwa(); changed(true); });
+$('fitPaperBtn').addEventListener('click', () => { fitImageToPaper(); changed(true); });
+$('centerBtn').addEventListener('click', () => { centerTarget(); if (st.target === 'uchiwa') fitView(); changed(true); });
+
+/* ---------- サイズ選択シート（お気に入り付き） ---------- */
+let pickKind = 'uchiwa';
+const pickSheet = $('pickSheet');
+function openPicker(kind) {
+  pickKind = kind;
+  $('pickTitle').textContent = kind === 'uchiwa' ? 'うちわのサイズ' : '用紙のサイズ';
+  $('handleField').hidden = kind !== 'uchiwa';
+  $('addBox').open = false;
+  renderPickList();
+  pickSheet.showModal();
+}
+// 目安の図（同じ縮尺で並べ、タップで選ぶ）
+function renderDiagram() {
+  const box = $('pickDiagram'); box.textContent = '';
+  const S = 0.36; // px/mm
+  const curId = pickKind === 'uchiwa' ? prefs.uchiwaId : prefs.paperId;
+  const items = pickKind === 'uchiwa' ? allUchiwa() : allPaper();
+  for (const it of items) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fig';
+    b.setAttribute('aria-pressed', String(it.id === curId));
+    const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1;
+    let wmm, hmm, cap;
+    if (pickKind === 'uchiwa') { wmm = it.w + 4; hmm = it.h + (it.handle || 0) + 4; cap = it.shape === 'round' ? `直径${fmt(it.w)}` : `${fmt(it.w)}×${fmt(it.h)}・全長${fmt(it.h + (it.handle || 0))}`; }
+    else { wmm = Math.min(it.w, it.h) + 2; hmm = Math.max(it.w, it.h) + 2; cap = `${fmt(wmm - 2)}×${fmt(hmm - 2)}`; }
+    c.style.width = `${wmm * S}px`; c.style.height = `${hmm * S}px`;
+    c.width = Math.round(wmm * S * dpr); c.height = Math.round(hmm * S * dpr);
+    const x = c.getContext('2d'); x.setTransform(S * dpr, 0, 0, S * dpr, 0, 0);
+    if (pickKind === 'uchiwa') {
+      const T = makeT({ x: wmm / 2, y: it.h / 2 + 2, rot: 0 }), G = uchiwaGeom(it);
+      x.beginPath(); polyPath(x, G.paperPoly, T); x.fillStyle = it.color || '#b9a7e0'; x.fill();
+      drawFrame(x, it, T, 1 / S, { plastic: '#c9c9c6', band: '#f1f1ef', edge: '#9a9a96' });
+    } else {
+      x.fillStyle = '#fff'; x.fillRect(1, 1, wmm - 2, hmm - 2); x.lineWidth = 1 / S; x.strokeStyle = '#857f75'; x.strokeRect(1, 1, wmm - 2, hmm - 2);
+    }
+    b.append(c);
+    const t = document.createElement('span'); t.className = 'cap';
+    t.innerHTML = '<b></b><span class="num"></span>';
+    t.querySelector('b').textContent = it.name; t.querySelector('span').textContent = cap;
+    b.append(t);
+    b.addEventListener('click', () => selectSize(it.id));
+    box.append(b);
+  }
+}
+function renderPickList() {
+  const list = pickKind === 'uchiwa' ? allUchiwa() : allPaper();
+  const favs = prefs.fav[pickKind];
+  const curId = pickKind === 'uchiwa' ? prefs.uchiwaId : prefs.paperId;
+  const favItems = favs.map(id => list.find(x => x.id === id)).filter(Boolean);
+  const rest = list.filter(x => !favs.includes(x.id));
+  renderDiagram();
+  const box = $('pickList');
+  box.textContent = '';
+  const addGroup = (title, items) => {
+    if (!items.length) return;
+    const h = document.createElement('p'); h.className = 'group-title'; h.textContent = title; box.appendChild(h);
+    for (const it of items) {
+      const row = document.createElement('div');
+      row.className = 'item'; row.dataset.current = String(it.id === curId);
+      const main = document.createElement('button');
+      main.className = 'item-main'; main.type = 'button';
+      if (it.id === curId) main.setAttribute('aria-current', 'true');
+      const dim = pickKind === 'uchiwa' ? `${fmt(it.w)}×${fmt(it.h)}mm` : `${fmt(Math.min(it.w, it.h))}×${fmt(Math.max(it.w, it.h))}mm`;
+      main.innerHTML = `<span class="ck" aria-hidden="true">${it.id === curId ? '✓' : ''}</span><span class="nm"></span><span class="dm num">${dim}</span>`;
+      main.querySelector('.nm').textContent = it.name;
+      main.addEventListener('click', () => selectSize(it.id));
+      const star = document.createElement('button');
+      star.className = 'icon-btn'; star.type = 'button';
+      const isFav = favs.includes(it.id);
+      star.setAttribute('aria-pressed', String(isFav));
+      star.setAttribute('aria-label', `${it.name}をお気に入り${isFav ? 'から外す' : 'に追加'}`);
+      star.textContent = isFav ? '★' : '☆';
+      star.addEventListener('click', () => toggleFav(it.id));
+      row.append(main, star);
+      if (it.custom) {
+        const del = document.createElement('button');
+        del.className = 'del-btn'; del.type = 'button'; del.textContent = '削除';
+        del.setAttribute('aria-label', `${it.name}を削除`);
+        del.addEventListener('click', () => deleteCustom(it.id));
+        row.append(del);
+      }
+      box.appendChild(row);
+    }
+  };
+  addGroup('お気に入り', favItems);
+  addGroup(favItems.length ? 'そのほか' : 'すべて', rest);
+}
+function selectSize(id) {
+  if (pickKind === 'uchiwa') {
+    prefs.uchiwaId = id; savePrefs(); fitView(); changed(true);
+  } else {
+    changePaper(() => { prefs.paperId = id; });
+  }
+  pickSheet.close();
+}
+function toggleFav(id) {
+  const f = prefs.fav[pickKind], i = f.indexOf(id);
+  if (i >= 0) f.splice(i, 1); else f.push(id);
+  savePrefs(); renderPickList();
+}
+function deleteCustom(id) {
+  const arr = prefs.custom[pickKind], it = arr.find(x => x.id === id);
+  if (!it || !confirm(`「${it.name}」を削除しますか？`)) return;
+  prefs.custom[pickKind] = arr.filter(x => x.id !== id);
+  prefs.fav[pickKind] = prefs.fav[pickKind].filter(x => x !== id);
+  if (pickKind === 'uchiwa' && prefs.uchiwaId === id) prefs.uchiwaId = UCHIWA_PRESETS[0].id;
+  if (pickKind === 'paper' && prefs.paperId === id) { changePaper(() => { prefs.paperId = PAPER_PRESETS[0].id; }); }
+  savePrefs(); fitView(); changed(true); renderPickList();
+}
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const w = Number(f.get('w')), h = Number(f.get('h'));
+  const name = String(f.get('name') || '').trim();
+  if (!name || !(w >= 20) || !(h >= 20)) return;
+  const item = { id: `c${Date.now().toString(36)}`, name, w, h, custom: true };
+  if (pickKind === 'uchiwa') { item.handle = Math.max(0, Number(f.get('handle')) || 0); item.pw = w - 5; item.ph = h * 0.856; }
+  prefs.custom[pickKind].push(item);
+  prefs.fav[pickKind].push(item.id);
+  savePrefs();
+  e.target.reset();
+  selectSize(item.id);
+});
+$('uchiwaPicker').addEventListener('click', () => openPicker('uchiwa'));
+$('paperPicker').addEventListener('click', () => openPicker('paper'));
+[pickSheet, $('exportSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+/* ---------- PDF ---------- */
+function canvasToBlob(c, type, q) { return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), type, q)); }
+async function encodeJpeg() {
+  const { full, pxW, pxH } = st.img;
+  // iOS の canvas 上限（約1670万画素）に収める
+  const k = Math.min(1, Math.sqrt(16000000 / (pxW * pxH)), 8000 / Math.max(pxW, pxH));
+  const w = Math.max(1, Math.round(pxW * k)), h = Math.max(1, Math.round(pxH * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); // 透明部分は紙の白に
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(full, 0, 0, w, h);
+  const blob = await canvasToBlob(c, 'image/jpeg', 0.95);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  c.width = c.height = 0;
+  return { bytes, w, h };
+}
+const n3 = v => (Math.round(v * 1000) / 1000).toString();
+function buildPdf({ pageW, pageH, jpeg, guide }) {
+  const k = MM2PT, PW = pageW * k, PH = pageH * k;
+  const it = st.it, h = imgH();
+  // 画面の時計回り θ は、y上向きの PDF 座標では −θ の回転
+  const phi = rad(-it.rot), c = Math.cos(phi), s = Math.sin(phi);
+  const w = it.w * k, hh = h * k;
+  const a = w * c, b = w * s, cc = -hh * s, d = hh * c;
+  const Cx = it.x * k, Cy = (pageH - it.y) * k;
+  const e = Cx - 0.5 * (a + cc), f = Cy - 0.5 * (b + d);
+  let content = `q ${n3(a)} ${n3(b)} ${n3(cc)} ${n3(d)} ${n3(e)} ${n3(f)} cm /Im0 Do Q\n`;
+  if (guide) {
+    const G = uchiwaGeom(curUchiwa()), T = makeT(st.ut);
+    const P = p => { const q = T(p); return `${n3(q[0] * k)} ${n3((pageH - q[1]) * k)}`; };
+    content += 'q 0.55 0.55 0.55 RG 0.6 w 1 j\n';
+    for (const poly of [G.paperPoly, G.hole].filter(Boolean)) content += poly.map((q, i) => `${P(q)} ${i ? 'l' : 'm'}`).join('\n') + '\nh S\n';
+    content += 'Q\n';
+  }
+  const enc = new TextEncoder();
+  const parts = []; let off = 0; const offs = [];
+  const push = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); off += u.length; };
+  const obj = (num, fn) => { offs[num] = off; push(`${num} 0 obj\n`); fn(); push('\nendobj\n'); };
+  push(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A])); // %PDF-1.4 + バイナリ印
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n3(PW)} ${n3(PH)}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
+  const cb = enc.encode(content);
+  obj(4, () => { push(`<< /Length ${cb.length} >>\nstream\n`); push(cb); push('\nendstream'); });
+  obj(5, () => {
+    push(`<< /Type /XObject /Subtype /Image /Width ${jpeg.w} /Height ${jpeg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.bytes.length} >>\nstream\n`);
+    push(jpeg.bytes); push('\nendstream');
+  });
+  const xref = off;
+  let x = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) x += `${String(offs[i]).padStart(10, '0')} 00000 n \n`;
+  push(x + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function pdfName() {
+  const d = new Date(), p = v => String(v).padStart(2, '0');
+  const orient = prefs.orient === 'landscape' ? '横' : '縦';
+  return `uchiwa_${curPaperDef().name}${orient}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.pdf`;
+}
+async function preparePdf() {
+  const status = $('exStatus');
+  $('shareBtn').disabled = true; $('dlBtn').disabled = true;
+  status.textContent = 'PDFを作成中…';
+  try {
+    const P = paperDims();
+    const jpeg = await encodeJpeg();
+    const blob = buildPdf({ pageW: P.w, pageH: P.h, jpeg, guide: prefs.guide });
+    const name = pdfName();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    st.pdf = { blob, file, name };
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    $('shareBtn').hidden = !canShare;
+    $('dlBtn').className = canShare ? 'btn' : 'btn btn-primary';
+    $('shareBtn').disabled = false; $('dlBtn').disabled = false;
+    status.textContent = `準備できました（${(blob.size / 1048576).toFixed(1)}MB）`;
+  } catch (err) {
+    status.textContent = 'PDFを作れませんでした。画像を小さくしてもう一度お試しください。';
+  }
+}
+$('pdfBtn').addEventListener('click', () => {
+  if (!st.img) return;
+  const P = paperDims(), Pd = curPaperDef();
+  const orient = prefs.orient === 'landscape' ? '横' : '縦';
+  $('exSummary').textContent = `${Pd.name} ${orient}（${fmt(P.w)}×${fmt(P.h)}mm）・原寸`;
+  $('exNote').textContent = `コンビニのコピー機では、用紙サイズを「${Pd.name}」にして「原寸（等倍）」で印刷してください。「用紙に合わせる」を選ぶと大きさが変わります。紙の周囲約${MARGIN}mmは印刷されません。`;
+  $('guideChk').checked = !!prefs.guide;
+  $('exportSheet').showModal();
+  preparePdf();
+});
+$('guideChk').addEventListener('change', e => { prefs.guide = e.target.checked; savePrefs(); preparePdf(); });
+$('shareBtn').addEventListener('click', async () => {
+  if (!st.pdf) return;
+  try { await navigator.share({ files: [st.pdf.file], title: st.pdf.name }); }
+  catch (err) { if (err && err.name !== 'AbortError') $('exStatus').textContent = '共有できませんでした。「ダウンロード」をお試しください。'; }
+});
+$('dlBtn').addEventListener('click', () => {
+  if (!st.pdf) return;
+  const url = URL.createObjectURL(st.pdf.blob);
+  const a = document.createElement('a'); a.href = url; a.download = st.pdf.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+});
+
+/* ---------- 起動 ---------- */
+new ResizeObserver(() => { fitView(); }).observe(stage);
+fitView(); updateControls();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+// 検証用の窓口（画面には影響しない）
+window.__uchiwa = { st, prefs: () => prefs, buildPdf, encodeJpeg, paperDims, curUchiwa, loadImageFile };
+})();
+</script>
+</body>
+</html>
