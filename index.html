@@ -140,7 +140,10 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 <div class="app">
   <header>
     <h1>うちわ割付</h1>
-    <button id="pdfBtn" class="btn btn-primary" disabled>PDFを作る</button>
+    <span style="display:flex;gap:8px">
+      <button id="changeImgBtn" class="btn">画像を変更</button>
+      <button id="pdfBtn" class="btn btn-primary" disabled>PDFを作る</button>
+    </span>
   </header>
 
   <main class="stage" id="stage">
@@ -171,8 +174,6 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
       <div class="seg" role="group" aria-label="ドラッグで動かす対象">
         <button id="tgtImg" aria-pressed="true">画像</button><button id="tgtUchiwa" aria-pressed="false">うちわ</button><button id="tgtPaper" aria-pressed="false">用紙</button>
       </div>
-      <span style="flex:1"></span>
-      <button class="btn btn-small" id="changeImgBtn">画像を変更</button>
     </div>
     <div class="row">
       <span class="label" id="rotLabel">回転</span>
@@ -681,7 +682,8 @@ function updateControls() {
   const has = !!st.img;
   $('empty').hidden = has;
   $('pdfBtn').disabled = !has;
-  ['sizeInput', 'sizeRange', 'fitUchiwaBtn', 'fitPaperBtn', 'changeImgBtn'].forEach(id => $(id).disabled = !has);
+  ['sizeInput', 'sizeRange', 'fitUchiwaBtn', 'fitPaperBtn'].forEach(id => $(id).disabled = !has);
+  $('changeImgBtn').hidden = !has;
   const rotDisabled = st.target === 'image' && !has;
   document.querySelectorAll('[data-rot]').forEach(b => b.disabled = rotDisabled);
   $('centerBtn').disabled = st.target === 'image' && !has;
