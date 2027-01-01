@@ -579,7 +579,7 @@ function hitRect(p, cx, cy, w, h, rot) {
   return Math.abs(dx * Math.cos(r) - dy * Math.sin(r)) <= w / 2 && Math.abs(dx * Math.sin(r) + dy * Math.cos(r)) <= h / 2;
 }
 const ID = p => p;
-let tap = null;
+let tap = null, tapTimer = 0, lastMulti = 0, lastTapUp = 0;
 function localPt(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function toMM(p) { return { x: (p.x - st.view.ox) / st.view.s, y: (p.y - st.view.oy) / st.view.s }; }
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -602,6 +602,8 @@ canvas.addEventListener('pointerdown', e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   const p = localPt(e);
   pts.set(e.pointerId, p);
+  clearTimeout(tapTimer);
+  if (pts.size >= 2) lastMulti = performance.now();
   // 画像の外を触ったら用紙へ。画像への切替はタップ（指1本・動かさない）のときだけ
   if (pts.size === 1 && st.target !== 'uchiwa' && pickTarget(p) === 'paper') { st.target = 'paper'; updateControls(); }
   tap = pts.size === 1 ? { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), tgt: targetT(), snap: { ...targetT() } } : null;
@@ -639,10 +641,13 @@ function endPointer(e) {
   if (!pts.delete(e.pointerId)) return;
   beginGesture();
   if (!pts.size) {
-    if (tap && tap.id === e.pointerId && performance.now() - tap.t < 500) {
-      // タップ：画像をタップ→画像、用紙の白い所をタップ→用紙 を動かす対象にする
+    if (tap && tap.id === e.pointerId && performance.now() - tap.t < 350 && performance.now() - lastMulti > 400) {
+      // タップ：少し待って次の指が来なければ対象を切替（2本指タップでは反応しない）
       Object.assign(tap.tgt, tap.snap);
-      st.target = pickTarget(tap);
+      const tp = { x: tap.x, y: tap.y };
+      clearTimeout(tapTimer);
+      const quick = performance.now() - lastTapUp < 400; lastTapUp = performance.now();
+      if (!quick) tapTimer = setTimeout(() => { st.target = pickTarget(tp); changed(false); }, 280);
     }
     tap = null;
     if (uchiwaOutOfView()) fitView();
