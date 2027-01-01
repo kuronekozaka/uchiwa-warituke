@@ -208,14 +208,28 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
     <details class="add" id="addBox">
       <summary>サイズを追加</summary>
       <form class="add-form" id="addForm">
+        <canvas class="wide u-only" id="measureFig" style="width:300px;height:200px;justify-self:center;grid-column:1 / -1" aria-label="測る場所：横は面の一番広い所、縦は面の上端から柄の付け根、紙の縦は上端から骨の始まり、柄は付け根から先まで"></canvas>
+        <button type="button" class="btn wide u-only" id="photoMeasureBtn" style="grid-column:1 / -1">定規と一緒に撮った写真から測る</button>
+        <input type="file" id="photoInput" accept="image/*" hidden>
         <label class="wide">名前<input name="name" required maxlength="24" placeholder="例：手持ちのうちわ"></label>
         <label>横（mm）<input name="w" type="number" inputmode="decimal" step="0.5" min="20" max="1000" required></label>
         <label>縦（mm）<input name="h" type="number" inputmode="decimal" step="0.5" min="20" max="1000" required></label>
-        <label class="wide" id="handleField">柄の長さ（mm）<input name="handle" type="number" inputmode="decimal" step="1" min="0" max="400" value="130"></label>
+        <label class="u-only">紙の縦（mm）<input name="ph" type="number" inputmode="decimal" step="0.5" min="10" max="1000" placeholder="空欄なら自動"></label>
+        <label class="u-only">柄の長さ（mm）<input name="handle" type="number" inputmode="decimal" step="1" min="0" max="400" value="130"></label>
         <button class="btn btn-primary" type="submit">追加する</button>
       </form>
     </details>
   </div>
+</dialog>
+
+<dialog class="sheet" id="photoSheet" aria-labelledby="phStep" style="max-width:none;height:100dvh;max-height:100dvh;border-radius:0">
+  <div class="sheet-head">
+    <h2 id="phStep" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0"></h2>
+    <span><button class="btn btn-ghost" id="phUndo" type="button">戻る</button><button class="btn btn-ghost" id="phClose" type="button">閉じる</button></span>
+  </div>
+  <div style="position:relative;flex:1;min-height:0;background:#363431"><canvas id="phCanvas" style="display:block;width:100%;height:100%;touch-action:none"></canvas></div>
+  <label class="check-row" style="padding:8px 16px calc(env(safe-area-inset-bottom) + 8px)">定規の2点の間
+    <input id="phRulerMm" class="size-input num" type="number" inputmode="decimal" value="100" style="width:90px;height:auto">mm</label>
 </dialog>
 
 <dialog class="sheet" id="exportSheet" aria-labelledby="exTitle">
@@ -761,7 +775,8 @@ const pickSheet = $('pickSheet');
 function openPicker(kind) {
   pickKind = kind;
   $('pickTitle').textContent = kind === 'uchiwa' ? 'うちわのサイズ' : '用紙のサイズ';
-  $('handleField').hidden = kind !== 'uchiwa';
+  document.querySelectorAll('.u-only').forEach(el => el.hidden = kind !== 'uchiwa');
+  if (kind === 'uchiwa') drawMeasureFig();
   $('addBox').open = false;
   renderPickList();
   pickSheet.showModal();
@@ -870,7 +885,10 @@ $('addForm').addEventListener('submit', e => {
   const name = String(f.get('name') || '').trim();
   if (!name || !(w >= 20) || !(h >= 20)) return;
   const item = { id: `c${Date.now().toString(36)}`, name, w, h, custom: true };
-  if (pickKind === 'uchiwa') { item.handle = Math.max(0, Number(f.get('handle')) || 0); item.pw = w - 5; item.ph = h * 0.856; }
+  if (pickKind === 'uchiwa') {
+    item.handle = Math.max(0, Number(f.get('handle')) || 0); item.pw = w - 5;
+    const ph = Number(f.get('ph')); item.ph = ph >= 10 && ph < h ? ph : h * 0.856;
+  }
   prefs.custom[pickKind].push(item);
   prefs.fav[pickKind].push(item.id);
   savePrefs();
@@ -878,6 +896,83 @@ $('addForm').addEventListener('submit', e => {
   selectSize(item.id);
 });
 $('uchiwaPicker').addEventListener('click', () => openPicker('uchiwa'));
+
+/* ---------- 測る場所の図 ---------- */
+function drawMeasureFig() {
+  const c = $('measureFig'), dpr = window.devicePixelRatio || 1, S = 0.5;
+  c.width = 300 * dpr; c.height = 200 * dpr;
+  const x = c.getContext('2d'); x.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+  const U = { w: 243, h: 215, pw: 238, ph: 184, handle: 130 }, cx = 290, top = 12;
+  const T = makeT({ x: cx, y: top + U.h / 2, rot: 0 }), G = uchiwaGeom(U);
+  x.beginPath(); polyPath(x, G.paperPoly, T); x.fillStyle = '#bfe3f5'; x.fill();
+  drawFrame(x, U, T, 1 / S, { plastic: '#c9c9c6', band: '#f1f1ef', edge: '#9a9a96' });
+  const bot = top + U.h, pb = top + 2.5 + U.ph;
+  const dim = (x0, y0, x1, y1, label, lx, ly) => {
+    x.strokeStyle = '#b3124c'; x.fillStyle = '#b3124c'; x.lineWidth = 2.4;
+    x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+    const nx = y0 === y1 ? 0 : 6, ny = y0 === y1 ? 6 : 0;
+    for (const [px, py] of [[x0, y0], [x1, y1]]) { x.beginPath(); x.moveTo(px - nx, py - ny); x.lineTo(px + nx, py + ny); x.stroke(); }
+    x.font = '600 26px sans-serif'; x.textAlign = 'center'; x.fillText(label, lx, ly);
+  };
+  dim(cx - U.w / 2, top + U.h * 0.42, cx + U.w / 2, top + U.h * 0.42, '横', cx, top + U.h * 0.42 - 10);
+  dim(cx + U.w / 2 + 18, top, cx + U.w / 2 + 18, bot, '縦', cx + U.w / 2 + 44, top + U.h / 2);
+  dim(cx - 45, top, cx - 45, pb, '紙の縦', cx - 45, top + 150);
+  dim(cx + 30, bot, cx + 30, bot + U.handle, '柄', cx + 56, bot + U.handle / 2);
+}
+
+/* ---------- 写真から測る（定規で縮尺を合わせる） ---------- */
+const PH_STEPS = ['① 定規の目盛りを1点タップ（例：0cm）', '② 定規のもう1点をタップ（例：10cm）', '③ 面の左端（一番広い所）', '④ 面の右端', '⑤ 面の上端', '⑥ 紙の下端（骨の始まり・真ん中）', '⑦ 面の下端（柄の付け根）', '⑧ 柄の先'];
+const ph = { img: null, pts: [], view: { s: 1, ox: 0, oy: 0 } };
+function phRender() {
+  $('phStep').textContent = PH_STEPS[ph.pts.length] || '';
+  const c = $('phCanvas'), dpr = window.devicePixelRatio || 1, cw = c.clientWidth, ch = c.clientHeight;
+  c.width = cw * dpr; c.height = ch * dpr;
+  const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+  if (!ph.img) return;
+  const s = Math.min(cw / ph.img.naturalWidth, ch / ph.img.naturalHeight);
+  ph.view = { s, ox: (cw - ph.img.naturalWidth * s) / 2, oy: (ch - ph.img.naturalHeight * s) / 2 };
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.drawImage(ph.img, ph.view.ox, ph.view.oy, ph.img.naturalWidth * s, ph.img.naturalHeight * s);
+  const P = p => [ph.view.ox + p.x * s, ph.view.oy + p.y * s];
+  x.lineWidth = 2; x.strokeStyle = '#ffe600';
+  for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7]]) if (ph.pts[b]) { x.beginPath(); x.moveTo(...P(ph.pts[a])); x.lineTo(...P(ph.pts[b])); x.stroke(); }
+  ph.pts.forEach((p, i) => {
+    const [px, py] = P(p);
+    x.beginPath(); x.arc(px, py, 5, 0, 7); x.fillStyle = '#e0246b'; x.fill(); x.strokeStyle = '#fff'; x.stroke();
+    x.font = '600 14px sans-serif'; x.fillStyle = '#fff'; x.fillText(String(i + 1), px + 8, py - 6);
+  });
+}
+$('photoMeasureBtn').addEventListener('click', () => $('photoInput').click());
+$('photoInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const im = new Image(); im.src = URL.createObjectURL(f);
+  try { await im.decode(); } catch (_) { alert('この写真は読み込めませんでした'); return; }
+  ph.img = im; ph.pts = [];
+  $('photoSheet').showModal(); requestAnimationFrame(phRender);
+});
+$('phCanvas').addEventListener('click', e => {
+  if (!ph.img || ph.pts.length >= PH_STEPS.length) return;
+  const r = e.currentTarget.getBoundingClientRect(), v = ph.view;
+  ph.pts.push({ x: (e.clientX - r.left - v.ox) / v.s, y: (e.clientY - r.top - v.oy) / v.s });
+  phRender();
+  if (ph.pts.length === PH_STEPS.length) setTimeout(phFinish, 250);
+});
+$('phUndo').addEventListener('click', () => { ph.pts.pop(); phRender(); });
+$('phClose').addEventListener('click', () => $('photoSheet').close());
+function phFinish() {
+  const p = ph.pts, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const k = Number($('phRulerMm').value) / d(p[0], p[1]);
+  if (!(k > 0) || !isFinite(k)) { alert('定規の2点の間の長さを入れてください'); ph.pts.pop(); phRender(); return; }
+  const r1 = v => Math.round(v * k * 10) / 10, form = $('addForm').elements;
+  form.w.value = r1(d(p[2], p[3]));
+  form.h.value = r1(d(p[4], p[6]));
+  form.ph.value = r1(d(p[4], p[5]));
+  form.handle.value = r1(d(p[6], p[7]));
+  if (!form.name.value) form.name.value = '測ったうちわ';
+  $('photoSheet').close();
+  $('addBox').open = true;
+}
 $('paperPicker').addEventListener('click', () => openPicker('paper'));
 [pickSheet, $('exportSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
