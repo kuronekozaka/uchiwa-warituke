@@ -1,6 +1,6 @@
 {
-  "name": "うちわ割付",
-  "short_name": "うちわ割付",
+  "name": "推しうちわメーカー",
+  "short_name": "推しうちわメーカー",
   "description": "うちわの形を重ねて画像の配置を決め、原寸で印刷できるPDFを作ります",
   "lang": "ja",
   "start_url": "./",
