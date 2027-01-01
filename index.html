@@ -259,6 +259,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
   <div class="sheet-body ex-body">
     <p class="ex-summary num" id="exSummary"></p>
     <label class="check-row"><input type="checkbox" id="guideChk">うちわの形の線も印刷する（切り取り用）</label>
+    <div class="check-row"><input type="checkbox" id="inkChk" aria-label="インク節約"><label for="inkChk">インク節約：線から</label><input id="inkMm" type="number" inputmode="decimal" class="size-input num" min="0" max="200" style="width:64px;min-height:36px" aria-label="残す幅（mm）"><label for="inkChk">mm外は印刷しない</label></div>
     <div class="ex-actions">
       <button class="btn btn-primary" id="shareBtn" disabled>共有・保存</button>
       <button class="btn" id="dlBtn" disabled>ダウンロード</button>
@@ -295,7 +296,7 @@ const PAPER_PRESETS = [
 const DEFAULT_PREFS = {
   fav: { uchiwa: ['jumbo'], paper: ['A4'] },
   custom: { uchiwa: [], paper: [] },
-  uchiwaId: 'jumbo', paperId: 'A4', orient: 'landscape', dim: true, guide: false,
+  uchiwaId: 'jumbo', paperId: 'A4', orient: 'landscape', dim: true, guide: false, ink: false, inkMm: 30,
 };
 
 /* ---------- 設定の保存 ---------- */
@@ -504,7 +505,11 @@ function render() {
   // 用紙（白の半透明）
   const PC = paperCorners();
   ctx.beginPath(); polyPath(ctx, PC, ID); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill();
-  if (st.img) { ctx.save(); ctx.beginPath(); polyPath(ctx, PC, ID); ctx.clip(); drawImage(); ctx.restore(); }
+  if (st.img) {
+    ctx.save(); ctx.beginPath(); polyPath(ctx, PC, ID); ctx.clip();
+    if (prefs.ink) { ctx.beginPath(); polyPath(ctx, inkPoly(), ID); ctx.clip(); }
+    drawImage(); ctx.restore();
+  }
 
   const G = uchiwaGeom(U), UT = makeT(st.ut);
   // 紙を貼る部分の外側を暗く
@@ -1013,6 +1018,16 @@ $('paperPicker').addEventListener('click', () => openPicker('paper'));
 [pickSheet, $('exportSheet'), $('projSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ---------- PDF ---------- */
+// インク節約：紙を貼る部分の線を外へ inkMm 広げた形（共通座標）
+function inkPoly() {
+  const poly = uchiwaGeom(curUchiwa()).paperPoly, d = Number(prefs.inkMm) || 0, n = poly.length;
+  const c = poly.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]);
+  const nrm = i => { const a = poly[(i - 1 + n) % n], b = poly[(i + 1) % n], nx = b[1] - a[1], ny = a[0] - b[0], l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l]; };
+  const top = poly.reduce((m, p, i) => p[1] < poly[m][1] ? i : m, 0), tn = nrm(top);
+  const sgn = Math.hypot(poly[top][0] + tn[0] - c[0], poly[top][1] + tn[1] - c[1]) > Math.hypot(poly[top][0] - c[0], poly[top][1] - c[1]) ? 1 : -1;
+  const T = makeT(st.ut);
+  return poly.map((p, i) => { const q = nrm(i); return T([p[0] + sgn * q[0] * d, p[1] + sgn * q[1] * d]); });
+}
 function canvasToBlob(c, type, q) { return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), type, q)); }
 async function encodeJpeg() {
   const { full, pxW, pxH } = st.img;
@@ -1040,7 +1055,9 @@ function buildPdf({ pageW, pageH, jpeg, guide }) {
   const a = w * c, b = w * s, cc = -hh * s, d = hh * c;
   const Cx = it.x * k, Cy = (pageH - it.y) * k;
   const e = Cx - 0.5 * (a + cc), f = Cy - 0.5 * (b + d);
-  let content = `q ${n3(a)} ${n3(b)} ${n3(cc)} ${n3(d)} ${n3(e)} ${n3(f)} cm /Im0 Do Q\n`;
+  let clip = '';
+  if (prefs.ink) clip = inkPoly().map((q, i) => { const p = toPaper(q); return `${n3(p[0] * k)} ${n3((pageH - p[1]) * k)} ${i ? 'l' : 'm'}`; }).join('\n') + '\nh W n\n';
+  let content = `q ${clip}q ${n3(a)} ${n3(b)} ${n3(cc)} ${n3(d)} ${n3(e)} ${n3(f)} cm /Im0 Do Q Q\n`;
   if (guide) {
     const G = uchiwaGeom(curUchiwa()), T0 = makeT(st.ut), T = p => toPaper(T0(p));
     const P = p => { const q = T(p); return `${n3(q[0] * k)} ${n3((pageH - q[1]) * k)}`; };
@@ -1101,10 +1118,13 @@ $('pdfBtn').addEventListener('click', () => {
   $('exSummary').textContent = `${Pd.name} ${orient}（${fmt(P.w)}×${fmt(P.h)}mm）・原寸`;
   $('exNote').textContent = `コンビニのコピー機では、用紙サイズを「${Pd.name}」にして「原寸（等倍）」で印刷してください。「用紙に合わせる」を選ぶと大きさが変わります。紙の周囲約${MARGIN}mmは印刷されません。`;
   $('guideChk').checked = !!prefs.guide;
+  $('inkChk').checked = !!prefs.ink; $('inkMm').value = prefs.inkMm;
   $('exportSheet').showModal();
   preparePdf();
 });
 $('guideChk').addEventListener('change', e => { prefs.guide = e.target.checked; savePrefs(); preparePdf(); });
+$('inkChk').addEventListener('change', e => { prefs.ink = e.target.checked; savePrefs(); requestRender(); preparePdf(); });
+$('inkMm').addEventListener('change', e => { prefs.inkMm = clamp(Number(e.target.value) || 0, 0, 200); e.target.value = prefs.inkMm; savePrefs(); requestRender(); if (prefs.ink) preparePdf(); });
 $('shareBtn').addEventListener('click', async () => {
   if (!st.pdf) return;
   if (CAP) {
