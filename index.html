@@ -54,7 +54,7 @@ h1{font-size:17px;font-weight:700;margin:0;letter-spacing:.02em}
 .empty p{margin:0;color:#f1ede6;font-size:13px;background:rgba(30,28,25,.72);padding:4px 10px;border-radius:6px}
 .empty[hidden]{display:none}
 
-.deck{display:grid;gap:6px;padding:8px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px);border-top:1px solid var(--line)}
+.deck{max-height:62dvh;overflow-y:auto;display:grid;gap:6px;padding:8px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px);border-top:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0}
 .row > .label{font-size:13px;color:var(--ink-2);width:64px;flex-shrink:0}
 .row.scroll{overflow-x:auto;scrollbar-width:none}
@@ -137,7 +137,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 @media (min-width:900px){
   .app{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
   header{grid-column:1 / -1}
-  .deck{border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto}
+  .deck{max-height:none;border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto}
   dialog.sheet{margin:auto;border-radius:14px}
 }
 @media(max-width:379px){
@@ -162,6 +162,18 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 .home .item-main img{grid-row:1/3;width:84px;height:72px;object-fit:contain}
 .home .nm{align-self:end;font-weight:600}
 .home .dm{align-self:start}
+.guide{grid-column:1 / -1;border-top:1px solid var(--line);padding:4px 0 8px}
+.guide summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--accent);cursor:pointer}
+.guide ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.guide li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
+.guide svg{width:96px;height:72px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.guide b{display:block;font-size:14px;color:var(--ink)}
+.guide p{margin:2px 0 0;font-size:13px;color:var(--ink-2);line-height:1.6}
+dialog.sheet.full{max-width:none;width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+.cam-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px calc(env(safe-area-inset-bottom) + 16px);background:#000}
+.cam-bar .btn{min-width:96px}
+.shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:#d7d2ca;cursor:pointer;flex-shrink:0}
+.shutter[data-level="ok"]{background:#2ecc71}.shutter[data-level="mid"]{background:#f5b800}.shutter[data-level="bad"]{background:#ff4d4d}
 </style>
 </head>
 <body>
@@ -184,7 +196,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
     <button id="dimBtn" class="btn on-well toggle-dim" aria-pressed="true">外側を暗く</button>
     <div class="empty" id="empty">
       <button class="btn btn-primary" id="pickImgBtn">画像を選ぶ</button>
-      <p>別アプリで作った PNG・JPEG を読み込みます</p>
+      <p>AIなどで作った推し文字の画像（PNG・JPEG）を読み込みます</p>
     </div>
     <input type="file" id="fileInput" accept="image/*" hidden>
   </main>
@@ -228,7 +240,19 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
     </div>
     <label class="check-row" style="min-height:38px"><input type="checkbox" id="lockTop">白フチの内側に画像とうちわの上端を固定</label>
     <div class="status num" id="status" role="status"></div>
+    <details class="guide" id="howto">
+      <summary>使い方（画像つき）</summary>
+      <ol>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="30" y="4" width="36" height="64" rx="6" fill="#fff" stroke="#57534c" stroke-width="2"/><rect x="35" y="11" width="26" height="9" rx="3" fill="#e9e5de"/><text x="48" y="18" text-anchor="middle" font-size="6" fill="#57534c">AIに依頼</text><rect x="34" y="26" width="28" height="28" rx="4" fill="#1e1c19"/><text x="48" y="45" text-anchor="middle" font-size="12" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.4" paint-order="stroke">推し</text><path d="M77 12l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#f5b800"/><path d="M18 40l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ff3d8b"/></svg><div><b>① AIなどで推し文字を作る</b><p>ChatGPTやGeminiなどの画像生成AIに「〇〇（推しの名前）のうちわ文字。太い丸文字、ピンクと黄色、白と濃いピンクの縁取り、ハートと星、黒背景」のように頼み、PNGかJPEGで保存します。うちわ文字アプリで作った画像でも使えます。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="6" y="24" width="52" height="42" rx="4" fill="#363431"/><text x="32" y="51" text-anchor="middle" font-size="14" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.4" paint-order="stroke">推し</text><rect x="54" y="4" width="38" height="15" rx="4" fill="#fff" stroke="#857f75"/><text x="73" y="14.5" text-anchor="middle" font-size="7" fill="#1e1c19">画像を変更</text><path d="M72 21c0 10-6 14-12 16" stroke="#b3124c" stroke-width="2.2" fill="none"/><path d="M58 32l2 6 5-3z" fill="#b3124c"/></svg><div><b>② 推し文字の画像を読み込む</b><p>右上の「画像を変更」（最初は真ん中の「画像を選ぶ」）から、①で保存した画像を選びます。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="6" y="5" width="40" height="62" fill="#bfe3f5" stroke="#57534c"/><rect x="54" y="10" width="36" height="52" fill="#fff" stroke="#57534c" stroke-dasharray="3 2"/><text x="72" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#57534c">A3</text></svg><div><b>③ うちわと用紙を選ぶ</b><p>持っているうちわのサイズと、印刷する紙を選びます。ジャンボはA4からはみ出すのでA3がおすすめ。印刷するお店（白フチの幅）は画面左上で選べます。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="14" y="10" width="68" height="52" fill="#fff" stroke="#2a7de1" stroke-dasharray="4 3" stroke-width="1.6" transform="rotate(-8 48 36)"/><rect x="28" y="22" width="40" height="28" fill="#1e1c19"/><text x="48" y="41" text-anchor="middle" font-size="11" font-weight="900" fill="#ff3d8b" stroke="#ffe600" stroke-width="1.2" paint-order="stroke">推し</text><circle cx="34" cy="56" r="5" fill="#f1c8a8" stroke="#57534c"/><circle cx="62" cy="16" r="5" fill="#f1c8a8" stroke="#57534c"/><path d="M70 26a24 24 0 0 1-6 26" stroke="#b3124c" stroke-width="2" fill="none"/><path d="M60 50l4 5 3-6z" fill="#b3124c"/></svg><div><b>④ 配置する</b><p>画像はドラッグで移動、2本指で拡大・回転。画像の外側を触ると用紙を動かせます（青い点線が今動かしている物）。画像を指1本でタップすると、画像の操作に戻ります。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="30" y="6" width="36" height="22" fill="#fff" stroke="#57534c"/><rect x="18" y="24" width="60" height="24" rx="4" fill="#57534c"/><rect x="28" y="42" width="40" height="26" fill="#fff" stroke="#57534c"/><use href="#g-u" x="39" y="44" width="14" height="22" fill="#ff9dc0" stroke="#57534c"/><text x="84" y="20" text-anchor="middle" font-size="9" font-weight="700" fill="#b3124c">原寸</text></svg><div><b>⑤ PDFを作って印刷する</b><p>「PDFを作る」からPrintSmash（ファミマ・ローソン）やネットプリント（セブン）へ送ります。コピー機では必ず「原寸（等倍）」で印刷してください。</p></div></li>
+        <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="10" y="5" width="40" height="62" fill="#ffe1ec" stroke="#57534c" stroke-dasharray="3 2"/><circle cx="66" cy="50" r="6" fill="none" stroke="#57534c" stroke-width="2"/><circle cx="80" cy="50" r="6" fill="none" stroke="#57534c" stroke-width="2"/><path d="M70 45l18-30M76 45L58 15" stroke="#57534c" stroke-width="2.4"/></svg><div><b>⑥ 切ってうちわに貼る</b><p>PDFを作るときに「うちわの形の線」を入れておくと、線に沿って切るだけです。うちわに貼って完成。</p></div></li>
+      </ol>
+    </details>
   </section>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="g-u" viewBox="0 0 40 62"><path d="M20 1C33 1 39 9 39 20c0 9-5 16-11 19l-5 1v21h-6V40l-5-1C6 36 1 29 1 20 1 9 7 1 20 1z"/></symbol></defs></svg>
 </div>
 
 <dialog class="sheet" id="pickSheet" aria-labelledby="pickTitle">
@@ -244,7 +268,8 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
       <summary>サイズを追加</summary>
       <form class="add-form" id="addForm">
         <canvas class="wide u-only" id="measureFig" style="width:300px;height:200px;justify-self:center;grid-column:1 / -1" aria-label="測る場所：横は面の一番広い所、縦は面の上端から柄の付け根、紙の縦は上端から骨の始まり、柄は付け根から先まで"></canvas>
-        <button type="button" class="btn wide u-only" id="photoMeasureBtn" style="grid-column:1 / -1">定規と一緒に撮った写真から測る</button>
+        <button type="button" class="btn btn-primary wide u-only" id="cameraMeasureBtn">カメラで撮って測る</button>
+        <button type="button" class="btn wide u-only" id="photoMeasureBtn">撮った写真から測る</button>
         <input type="file" id="photoInput" accept="image/*" hidden>
         <label class="wide">名前<input name="name" required maxlength="24" placeholder="例：手持ちのうちわ"></label>
         <label>横（mm）<input name="w" type="number" inputmode="decimal" step="0.5" min="20" max="1000" required></label>
@@ -252,19 +277,43 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
         <label class="u-only">紙の縦（mm）<input name="ph" type="number" inputmode="decimal" step="0.5" min="10" max="1000" placeholder="空欄なら自動"></label>
         <label class="u-only">柄の長さ（mm）<input name="handle" type="number" inputmode="decimal" step="1" min="0" max="400" value="130"></label>
         <button class="btn btn-primary" type="submit">追加する</button>
+        <details class="guide wide u-only" open>
+          <summary>写真で測るコツ（画像つき）</summary>
+          <ol>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" fill="#5a4a3c"/><use href="#g-u" x="8" y="6" width="40" height="62" fill="#fff" stroke="#ccc"/><rect x="56" y="12" width="32" height="45" fill="#fff"/><text x="72" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#57534c">A4</text></svg><div><b>① A4用紙をうちわの横に置く</b><p>床や机に並べて、うちわと同じ高さにします。紙の角がくっきり見えるよう、濃い色の床や机の上がおすすめ。カードや定規でも測れますが、A4用紙が一番正確です。</p></div></li>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect x="26" y="4" width="44" height="64" rx="7" fill="#1e1c19"/><rect x="30" y="10" width="36" height="52" rx="3" fill="#4a4038"/><circle cx="48" cy="36" r="13" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="49" cy="35" r="5" fill="#2ecc71"/><path d="M48 21v30M33 36h30" stroke="rgba(255,255,255,.5)" stroke-width="1"/><text x="48" y="58" text-anchor="middle" font-size="7" fill="#fff">水平OK</text></svg><div><b>② 真上から水平に撮る</b><p>「カメラで撮って測る」で、真ん中の水平表示が緑になってから撮影します。少し離れて「2倍」にするとゆがみが減ります。うちわと紙が全部、枠に入るようにします。</p></div></li>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><rect width="96" height="72" fill="#5a4a3c"/><path d="M14 14L66 10 72 62 10 58z" fill="#fff"/><g fill="#e0246b" stroke="#fff"><circle cx="14" cy="14" r="3.5"/><circle cx="66" cy="10" r="3.5"/><circle cx="72" cy="62" r="3.5"/><circle cx="10" cy="58" r="3.5"/></g><circle cx="80" cy="24" r="14" fill="#5a4a3c" stroke="#fff" stroke-width="2"/><path d="M68 18h8v18" fill="none" stroke="#fff" stroke-width="5"/><path d="M80 12v24M68 24h24" stroke="#ff3d8b" stroke-width="1"/></svg><div><b>③ 紙の角を4つタップ</b><p>指を置くとルーペで拡大されます。離した所に点が付き、角の位置は自動で細かく補正されます。斜めに撮れていても、遠近のゆがみを直して計算します。</p></div></li>
+            <li><svg viewBox="0 0 96 72" aria-hidden="true"><use href="#g-u" x="28" y="3" width="40" height="66" fill="#bfe3f5" stroke="#57534c"/><g fill="#e0246b" stroke="#fff"><circle cx="29" cy="24" r="3"/><circle cx="67" cy="24" r="3"/><circle cx="48" cy="4" r="3"/><circle cx="48" cy="36" r="3"/><circle cx="48" cy="45" r="3"/><circle cx="48" cy="68" r="3"/></g><g font-size="7" font-weight="700" fill="#1e1c19"><text x="18" y="27">1</text><text x="72" y="27">2</text><text x="53" y="8">3</text><text x="53" y="38">4</text><text x="53" y="48">5</text><text x="53" y="70">6</text></g></svg><div><b>④ うちわを6点タップ</b><p>画面上の指示どおり、面の左端 → 右端 → 上端 → 紙の下端 → 柄の付け根 → 柄の先。数値が自動で入るので、確かめて「追加する」を押します。</p></div></li>
+          </ol>
+        </details>
       </form>
     </details>
   </div>
 </dialog>
 
-<dialog class="sheet" id="photoSheet" aria-labelledby="phStep" style="max-width:none;height:100dvh;max-height:100dvh;border-radius:0">
+<dialog class="sheet full" id="camSheet" aria-label="測るための撮影" style="background:#000">
+  <div style="position:relative;flex:1;min-height:0"><video id="camVideo" playsinline muted style="display:block;width:100%;height:100%;object-fit:contain"></video><canvas id="camOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div>
+  <div class="cam-bar">
+    <button class="btn on-well" id="camClose" type="button">やめる</button>
+    <button class="shutter" id="camShot" type="button" aria-label="撮影する"></button>
+    <button class="btn on-well" id="camZoom" type="button" hidden>2倍にする</button>
+  </div>
+</dialog>
+
+<dialog class="sheet full" id="photoSheet" aria-labelledby="phStep">
   <div class="sheet-head">
     <h2 id="phStep" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0"></h2>
-    <span><button class="btn btn-ghost" id="phUndo" type="button">戻る</button><button class="btn btn-ghost" id="phClose" type="button">閉じる</button></span>
+    <span style="display:flex"><button class="btn btn-ghost" id="phUndo" type="button">戻る</button><button class="btn btn-ghost" id="phClose" type="button">閉じる</button></span>
   </div>
   <div style="position:relative;flex:1;min-height:0;background:#363431"><canvas id="phCanvas" style="display:block;width:100%;height:100%;touch-action:none"></canvas></div>
-  <label class="check-row" style="padding:8px 16px calc(env(safe-area-inset-bottom) + 8px)">定規の2点の間
-    <input id="phRulerMm" class="size-input num" type="number" inputmode="decimal" value="100" style="width:90px;height:auto">mm</label>
+  <div style="display:grid;gap:6px;padding:8px 16px calc(env(safe-area-inset-bottom) + 8px)">
+    <div class="row" style="min-height:40px">
+      <span class="label">基準</span>
+      <div class="seg" role="group" aria-label="大きさの基準" id="phRef"><button type="button" data-ref="a4" aria-pressed="true">A4用紙</button><button type="button" data-ref="card" aria-pressed="false">カード</button><button type="button" data-ref="ruler" aria-pressed="false">定規</button></div>
+    </div>
+    <label class="check-row" id="phRulerRow" hidden>定規の2点の間<input id="phRulerMm" class="size-input num" type="number" inputmode="decimal" value="100" style="width:90px">mm</label>
+    <p class="note" id="phStatus" role="status" style="margin:0;min-height:20px"></p>
+  </div>
 </dialog>
 
 <dialog class="sheet" id="projSheet" aria-labelledby="projTitle">
@@ -1089,59 +1138,336 @@ function drawMeasureFig() {
   dim(cx + 30, bot, cx + 30, bot + U.handle, '柄', cx + 56, bot + U.handle / 2);
 }
 
-/* ---------- 写真から測る（定規で縮尺を合わせる） ---------- */
-const PH_STEPS = ['① 定規の目盛りを1点タップ（例：0cm）', '② 定規のもう1点をタップ（例：10cm）', '③ 面の左端（一番広い所）', '④ 面の右端', '⑤ 面の上端', '⑥ 紙の下端（骨の始まり・真ん中）', '⑦ 面の下端（柄の付け根）', '⑧ 柄の先'];
-const ph = { img: null, pts: [], view: { s: 1, ox: 0, oy: 0 } };
+/* ---------- 写真から測る ----------
+   A4用紙・カード：4つの角をタップ → 角をサブピクセル補正（cornerSubPix と同じ勾配法）→ 射影変換で遠近のゆがみを除いて mm に換算
+   定規：2点をタップ → 目盛りの繰り返し間隔（自己相関）から 1mm の長さを読み取り、縮尺を補正 */
+const REFS = { a4: { name: 'A4用紙', w: 210, h: 297 }, card: { name: 'カード', w: 85.6, h: 53.98 }, ruler: { name: '定規' } };
+const U_STEPS = ['うちわの面の左端（一番広い所）', '面の右端（一番広い所）', '面の上端', '紙の下端（骨の始まり・真ん中）', '柄の付け根', '柄の先'];
+const NUMS = '①②③④⑤⑥⑦⑧⑨⑩';
+const ph = { cv: null, cx: null, ref: 'a4', pts: [], cal: null, view: { s: 1, ox: 0, oy: 0 }, touch: null, tilt: null, note: '' };
+const refCount = () => ph.ref === 'ruler' ? 2 : 4;
+const pdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function phSteps() {
+  const r = ph.ref === 'ruler' ? ['定規の目盛りを1点（例：0cm）', '定規のもう1点（例：10cm）'] : [1, 2, 3, 4].map(i => `${REFS[ph.ref].name}の角 ${i}/4（順番は自由）`);
+  return [...r, ...U_STEPS];
+}
 function phRender() {
-  $('phStep').textContent = PH_STEPS[ph.pts.length] || '';
+  const steps = phSteps(), n = ph.pts.length;
+  $('phStep').textContent = n < steps.length ? `${NUMS[n]} ${steps[n]}` : '計算中…';
   const c = $('phCanvas'), dpr = window.devicePixelRatio || 1, cw = c.clientWidth, ch = c.clientHeight;
-  c.width = cw * dpr; c.height = ch * dpr;
+  c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
   const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
-  if (!ph.img) return;
-  const s = Math.min(cw / ph.img.naturalWidth, ch / ph.img.naturalHeight);
-  ph.view = { s, ox: (cw - ph.img.naturalWidth * s) / 2, oy: (ch - ph.img.naturalHeight * s) / 2 };
+  if (!ph.cv) return;
+  const W = ph.cv.width, H = ph.cv.height, s = Math.min(cw / W, ch / H);
+  ph.view = { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 };
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  x.drawImage(ph.img, ph.view.ox, ph.view.oy, ph.img.naturalWidth * s, ph.img.naturalHeight * s);
-  const P = p => [ph.view.ox + p.x * s, ph.view.oy + p.y * s];
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(ph.cv, ph.view.ox, ph.view.oy, W * s, H * s);
+  const P = p => [ph.view.ox + p.x * s, ph.view.oy + p.y * s], k = refCount();
   x.lineWidth = 2; x.strokeStyle = '#ffe600';
-  for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7]]) if (ph.pts[b]) { x.beginPath(); x.moveTo(...P(ph.pts[a])); x.lineTo(...P(ph.pts[b])); x.stroke(); }
+  if (ph.ref !== 'ruler' && n >= 4) { x.beginPath(); orderQuad(ph.pts.slice(0, 4)).forEach((p, i) => i ? x.lineTo(...P(p)) : x.moveTo(...P(p))); x.closePath(); x.stroke(); }
+  if (ph.ref === 'ruler' && n >= 2) { x.beginPath(); x.moveTo(...P(ph.pts[0])); x.lineTo(...P(ph.pts[1])); x.stroke(); }
+  x.strokeStyle = '#4fc3ff';
+  for (const [a, b] of [[0, 1], [2, 3], [2, 4], [4, 5]]) if (ph.pts[k + b]) { x.beginPath(); x.moveTo(...P(ph.pts[k + a])); x.lineTo(...P(ph.pts[k + b])); x.stroke(); }
   ph.pts.forEach((p, i) => {
     const [px, py] = P(p);
-    x.beginPath(); x.arc(px, py, 5, 0, 7); x.fillStyle = '#e0246b'; x.fill(); x.strokeStyle = '#fff'; x.stroke();
-    x.font = '600 14px sans-serif'; x.fillStyle = '#fff'; x.fillText(String(i + 1), px + 8, py - 6);
+    x.beginPath(); x.arc(px, py, 4.5, 0, 7); x.fillStyle = i < k ? '#ffe600' : '#e0246b'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#1e1c19'; x.stroke();
+    x.font = '700 13px sans-serif'; x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 3;
+    x.strokeText(NUMS[i], px + 7, py - 7); x.fillText(NUMS[i], px + 7, py - 7);
   });
+  if (ph.touch) drawLoupe(x, cw, ch);
 }
-$('photoMeasureBtn').addEventListener('click', () => $('photoInput').click());
-$('photoInput').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  const im = new Image(); im.src = URL.createObjectURL(f);
-  try { await im.decode(); } catch (_) { alert('この写真は読み込めませんでした'); return; }
-  ph.img = im; ph.pts = [];
-  $('photoSheet').showModal(); requestAnimationFrame(phRender);
+// ルーペ：指の下を4倍に拡大して指の上に表示（指で隠れる所を見ながら合わせる）
+function drawLoupe(x, cw, ch) {
+  const t = ph.touch, v = ph.view, R = 58, M = 4;
+  const ix = (t.x - v.ox) / v.s, iy = (t.y - v.oy) / v.s;
+  const lx = clamp(t.x, R + 4, cw - R - 4), ly = t.y - 110 < R + 4 ? t.y + 110 : t.y - 110;
+  const src = (R * 2) / (v.s * M);
+  x.save(); x.beginPath(); x.arc(lx, ly, R, 0, 7); x.clip();
+  x.fillStyle = '#222'; x.fillRect(lx - R, ly - R, R * 2, R * 2);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(ph.cv, ix - src / 2, iy - src / 2, src, src, lx - R, ly - R, R * 2, R * 2);
+  x.strokeStyle = '#ff3d8b'; x.lineWidth = 1.2;
+  x.beginPath(); x.moveTo(lx - R, ly); x.lineTo(lx - 6, ly); x.moveTo(lx + 6, ly); x.lineTo(lx + R, ly);
+  x.moveTo(lx, ly - R); x.lineTo(lx, ly - 6); x.moveTo(lx, ly + 6); x.lineTo(lx, ly + R); x.stroke();
+  x.restore();
+  x.beginPath(); x.arc(lx, ly, R, 0, 7); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+}
+function phLocal(e) { const r = $('phCanvas').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+$('phCanvas').addEventListener('pointerdown', e => {
+  if (!ph.cv || ph.pts.length >= phSteps().length) return;
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+  ph.touch = { ...phLocal(e), id: e.pointerId }; phRender();
 });
-$('phCanvas').addEventListener('click', e => {
-  if (!ph.img || ph.pts.length >= PH_STEPS.length) return;
-  const r = e.currentTarget.getBoundingClientRect(), v = ph.view;
-  ph.pts.push({ x: (e.clientX - r.left - v.ox) / v.s, y: (e.clientY - r.top - v.oy) / v.s });
+$('phCanvas').addEventListener('pointermove', e => { if (ph.touch && ph.touch.id === e.pointerId) { ph.touch = { ...phLocal(e), id: e.pointerId }; phRender(); } });
+$('phCanvas').addEventListener('pointercancel', () => { ph.touch = null; phRender(); });
+$('phCanvas').addEventListener('pointerup', e => {
+  if (!ph.touch || ph.touch.id !== e.pointerId) return;
+  const t = phLocal(e), v = ph.view; ph.touch = null;
+  ph.pts.push({ x: clamp((t.x - v.ox) / v.s, 0, ph.cv.width), y: clamp((t.y - v.oy) / v.s, 0, ph.cv.height) });
+  if (ph.pts.length === refCount()) calibrate();
   phRender();
-  if (ph.pts.length === PH_STEPS.length) setTimeout(phFinish, 250);
+  if (ph.pts.length === phSteps().length) setTimeout(phFinish, 250);
 });
-$('phUndo').addEventListener('click', () => { ph.pts.pop(); phRender(); });
+$('phUndo').addEventListener('click', () => {
+  ph.pts.pop();
+  if (ph.pts.length < refCount()) { ph.cal = null; $('phStatus').textContent = ph.note; }
+  phRender();
+});
 $('phClose').addEventListener('click', () => $('photoSheet').close());
+document.querySelectorAll('#phRef button').forEach(b => b.addEventListener('click', () => {
+  ph.ref = b.dataset.ref; ph.pts = []; ph.cal = null;
+  document.querySelectorAll('#phRef button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  $('phRulerRow').hidden = ph.ref !== 'ruler';
+  $('phStatus').textContent = ph.note; phRender();
+}));
+
+// 4点を 左上→右上→右下→左下 の順に並べる
+function orderQuad(P) {
+  const c = P.reduce((s, p) => ({ x: s.x + p.x / P.length, y: s.y + p.y / P.length }), { x: 0, y: 0 });
+  const o = [...P].sort((a, b) => Math.atan2(a.y - c.y, a.x - c.x) - Math.atan2(b.y - c.y, b.x - c.x));
+  const i0 = o.reduce((m, p, i) => p.x + p.y < o[m].x + o[m].y ? i : m, 0);
+  return [...o.slice(i0), ...o.slice(0, i0)];
+}
+function grayWindow(x0, y0, x1, y1) {
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+  x1 = Math.min(ph.cv.width, Math.ceil(x1)); y1 = Math.min(ph.cv.height, Math.ceil(y1));
+  const W = x1 - x0, H = y1 - y0;
+  if (W < 5 || H < 5) return null;
+  const d = ph.cx.getImageData(x0, y0, W, H).data, G = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) G[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  return { G, W, H, x0, y0 };
+}
+// 角のサブピクセル補正：窓内の各画素で「勾配 ⊥ (角 − 画素)」となる点を最小二乗で求める
+function refineCorner(p, R) {
+  const g = grayWindow(p.x - 2 * R, p.y - 2 * R, p.x + 2 * R, p.y + 2 * R);
+  if (!g) return { ...p, ok: false };
+  const { G, W, H, x0, y0 } = g, sig2 = 2 * (R / 2) ** 2;
+  let qx = p.x - x0, qy = p.y - y0, iso = 0;
+  for (let it = 0; it < 40; it++) {
+    let a11 = 0, a12 = 0, a22 = 0, b1 = 0, b2 = 0;
+    const xa = Math.max(1, Math.round(qx - R)), xb = Math.min(W - 2, Math.round(qx + R));
+    const ya = Math.max(1, Math.round(qy - R)), yb = Math.min(H - 2, Math.round(qy + R));
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const dx = x - qx, dy = y - qy, r2 = dx * dx + dy * dy;
+      if (r2 > R * R) continue;
+      const w = Math.exp(-r2 / sig2), i = y * W + x;
+      const gx = (G[i + 1] - G[i - 1]) / 2, gy = (G[i + W] - G[i - W]) / 2;
+      const xx = w * gx * gx, xy = w * gx * gy, yy = w * gy * gy;
+      a11 += xx; a12 += xy; a22 += yy; b1 += xx * x + xy * y; b2 += xy * x + yy * y;
+    }
+    const det = a11 * a22 - a12 * a12, tr = a11 + a22;
+    iso = tr > 0 ? det / (tr * tr) : 0;
+    if (!(det > 0)) break;
+    const nx = (a22 * b1 - a12 * b2) / det, ny = (a11 * b2 - a12 * b1) / det;
+    const mv = Math.hypot(nx - qx, ny - qy); qx = nx; qy = ny;
+    if (!(mv > 0.01)) break;
+  }
+  const q = { x: qx + x0, y: qy + y0 };
+  // 辺が1本しか写っていない（iso が小さい）・遠くへ飛んだ ときは補正しない
+  return isFinite(q.x) && isFinite(q.y) && iso > 0.04 && pdist(q, p) <= R ? { ...q, ok: true } : { ...p, ok: false };
+}
+// 4組の対応点から射影変換（画像 → mm 平面）を求める
+function homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {
+    let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+    [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
+    for (let r = 0; r < 8; r++) {
+      if (r === c) continue;
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+      b[r] -= f * b[c];
+    }
+  }
+  return b.map((v, i) => v / A[i][i]);
+}
+// 定規：2点を結ぶ線に沿って明るさを読み、目盛りの繰り返し間隔（px/mm）を自己相関で求める
+function rulerPeriod(a, b, exp1) {
+  if (!(exp1 >= 3)) return null;
+  const L = pdist(a, b), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, nx = -uy, ny = ux;
+  const band = Math.max(3, Math.round(exp1 * 2)), N = Math.floor(L);
+  const g = grayWindow(Math.min(a.x, b.x) - band - 2, Math.min(a.y, b.y) - band - 2, Math.max(a.x, b.x) + band + 2, Math.max(a.y, b.y) + band + 2);
+  if (!g || N < exp1 * 8) return null;
+  const at = (x, y) => {
+    x -= g.x0; y -= g.y0;
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    if (xi < 0 || yi < 0 || xi >= g.W - 1 || yi >= g.H - 1) return NaN;
+    const i = yi * g.W + xi;
+    return g.G[i] * (1 - fx) * (1 - fy) + g.G[i + 1] * fx * (1 - fy) + g.G[i + g.W] * (1 - fx) * fy + g.G[i + g.W + 1] * fx * fy;
+  };
+  const prof = new Float64Array(N);
+  for (let t = 0; t < N; t++) {
+    let s = 0, c = 0;
+    for (let o = -band; o <= band; o++) { const v = at(a.x + ux * t + nx * o, a.y + uy * t + ny * o); if (!isNaN(v)) { s += v; c++; } }
+    prof[t] = c ? s / c : 0;
+  }
+  const win = Math.max(3, Math.round(exp1 * 3)), det = new Float64Array(N);
+  for (let t = 0; t < N; t++) {
+    let s = 0, c = 0;
+    for (let k = Math.max(0, t - win); k <= Math.min(N - 1, t + win); k++) { s += prof[k]; c++; }
+    det[t] = prof[t] - s / c;
+  }
+  const ac = l => {
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let t = 0; t + l < N; t++) { sxy += det[t] * det[t + l]; sxx += det[t] ** 2; syy += det[t + l] ** 2; }
+    return sxy / Math.sqrt(sxx * syy || 1);
+  };
+  const peak = (lo, hi) => {
+    let bl = lo, bv = -2;
+    for (let l = lo; l <= hi; l++) { const v = ac(l); if (v > bv) { bv = v; bl = l; } }
+    const y0 = ac(bl - 1), y2 = ac(bl + 1), den = y0 - 2 * bv + y2;
+    return { lag: bl + (den ? 0.5 * (y0 - y2) / den : 0), v: bv };
+  };
+  const p1 = peak(Math.max(2, Math.floor(exp1 * 0.7)), Math.ceil(exp1 * 1.4));
+  if (p1.v < 0.25) return null;
+  const m = Math.floor((N * 0.5) / p1.lag);
+  if (m < 2) return p1.lag;
+  const c = Math.round(m * p1.lag), pm = peak(c - 2, c + 2);
+  return pm.v > 0.15 ? pm.lag / m : p1.lag;
+}
+function calibrate() {
+  const P = ph.pts.slice(0, refCount());
+  let msg;
+  if (ph.ref === 'ruler') {
+    const mm = Number($('phRulerMm').value), L = pdist(P[0], P[1]);
+    if (!(mm > 0)) { ph.pts.pop(); $('phStatus').textContent = '定規の2点の間の長さ（mm）を入れてください'; return; }
+    let k = mm / L; msg = '目盛りを読み取れなかったので、タップした2点で縮尺を計算しました';
+    const p = rulerPeriod(P[0], P[1], L / mm);
+    if (p && Math.abs(L / p - mm) / mm < 0.03) { k = 1 / p; msg = `目盛りを読み取って縮尺を補正しました（タップとの差 ${(Math.abs(L / p - mm) / mm * 100).toFixed(1)}%）`; }
+    ph.cal = { k };
+    msg += '。定規はうちわと同じ高さに置き、真上から撮った写真で使ってください';
+  } else {
+    const R = clamp(Math.round(14 / ph.view.s), 12, 80);
+    const C = P.map(p => refineCorner(p, R));
+    C.forEach((c, i) => { ph.pts[i] = { x: c.x, y: c.y }; });
+    const O = orderQuad(ph.pts.slice(0, 4));
+    const e = [0, 1, 2, 3].map(i => pdist(O[i], O[(i + 1) % 4]));
+    const { w, h } = REFS[ph.ref], Lm = Math.max(w, h), Sm = Math.min(w, h);
+    const dst = e[0] + e[2] >= e[1] + e[3] ? [[0, 0], [Lm, 0], [Lm, Sm], [0, Sm]] : [[0, 0], [Sm, 0], [Sm, Lm], [0, Lm]];
+    ph.cal = { H: homography(O.map(p => [p.x, p.y]), dst) };
+    const ok = C.filter(c => c.ok).length;
+    msg = ok === 4 ? '角の位置を4か所とも自動で補正し、遠近のゆがみを直しました'
+      : `角の自動補正は${ok}/4か所でした。「戻る」でルーペを見ながら角に合わせ直すと正確になります`;
+  }
+  $('phStatus').textContent = msg + (ph.note ? `（${ph.note}）` : '');
+}
+function toMMpt(p) {
+  const H = ph.cal.H;
+  if (!H) return { x: p.x * ph.cal.k, y: p.y * ph.cal.k };
+  const w = H[6] * p.x + H[7] * p.y + 1;
+  return { x: (H[0] * p.x + H[1] * p.y + H[2]) / w, y: (H[3] * p.x + H[4] * p.y + H[5]) / w };
+}
 function phFinish() {
-  const p = ph.pts, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const k = Number($('phRulerMm').value) / d(p[0], p[1]);
-  if (!(k > 0) || !isFinite(k)) { alert('定規の2点の間の長さを入れてください'); ph.pts.pop(); phRender(); return; }
-  const r1 = v => Math.round(v * k * 10) / 10, form = $('addForm').elements;
-  form.w.value = r1(d(p[2], p[3]));
-  form.h.value = r1(d(p[4], p[6]));
-  form.ph.value = r1(d(p[4], p[5]));
-  form.handle.value = r1(d(p[6], p[7]));
+  if (!ph.cal) return;
+  const M = ph.pts.slice(refCount()).map(toMMpt);
+  const r = v => Math.round(v * 2) / 2, form = $('addForm').elements;
+  form.w.value = r(pdist(M[0], M[1]));
+  form.h.value = r(pdist(M[2], M[4]));
+  form.ph.value = r(pdist(M[2], M[3]));
+  form.handle.value = r(pdist(M[4], M[5]));
   if (!form.name.value) form.name.value = '測ったうちわ';
   $('photoSheet').close();
   $('addBox').open = true;
+  form.name.focus();
 }
+async function openMeasure(blob, tilt = null) {
+  const url = URL.createObjectURL(blob), im = new Image();
+  im.src = url;
+  try { await im.decode(); } catch (_) { URL.revokeObjectURL(url); alert('この写真は読み込めませんでした'); return; }
+  const k = Math.min(1, Math.sqrt(16e6 / (im.naturalWidth * im.naturalHeight)));
+  const c = document.createElement('canvas');
+  c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  Object.assign(ph, { cv: c, cx: x, pts: [], cal: null, touch: null, tilt });
+  ph.note = tilt == null ? '' : `撮影時の傾き ${tilt.toFixed(1)}°`;
+  $('phStatus').textContent = ph.note;
+  $('photoSheet').showModal(); requestAnimationFrame(phRender);
+}
+$('photoMeasureBtn').addEventListener('click', () => $('photoInput').click());
+$('photoInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openMeasure(f); });
+
+/* ---------- 測るためのカメラ（枠・水平表示つき） ---------- */
+const cam = { stream: null, track: null, tilt: null, raf: 0, zoom: 1 };
+function onOrient(e) { if (e.beta == null || e.gamma == null) return; cam.tilt = { b: e.beta, g: e.gamma, t: Math.hypot(e.beta, e.gamma) }; }
+async function openCamera() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('photoInput').click(); return; }
+  const permit = typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission
+    ? DeviceOrientationEvent.requestPermission().catch(() => null) : null; // iPhone は操作の直後に許可を求める
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } } });
+  } catch (_) { alert('カメラを使えませんでした。「撮った写真から測る」で、撮影済みの写真を選んでください。'); return; }
+  await permit;
+  cam.track = cam.stream.getVideoTracks()[0]; cam.tilt = null; cam.zoom = 1;
+  const v = $('camVideo'); v.srcObject = cam.stream; v.play().catch(() => {});
+  const caps = cam.track.getCapabilities ? cam.track.getCapabilities() : {};
+  $('camZoom').hidden = !(caps.zoom && caps.zoom.max >= 2);
+  $('camZoom').textContent = '2倍にする';
+  window.addEventListener('deviceorientation', onOrient);
+  $('camSheet').showModal(); camLoop();
+}
+function closeCamera() {
+  cancelAnimationFrame(cam.raf);
+  window.removeEventListener('deviceorientation', onOrient);
+  if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
+  cam.stream = null; $('camVideo').srcObject = null;
+  if ($('camSheet').open) $('camSheet').close();
+}
+function camLoop() {
+  const c = $('camOverlay'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const v = $('camVideo'), vw = v.videoWidth || w, vh = v.videoHeight || h, s = Math.min(w / vw, h / vh);
+  const rw = vw * s, rh = vh * s, rx = (w - rw) / 2, ry = (h - rh) / 2;
+  x.setLineDash([10, 6]); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.9)';
+  x.strokeRect(rx + rw * 0.05, ry + rh * 0.05, rw * 0.9, rh * 0.9); x.setLineDash([]);
+  x.font = '600 15px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 4;
+  x.fillText('うちわ全体とA4用紙を枠に入れ、真上から', w / 2, 28);
+  const t = cam.tilt, cx = w / 2, cy = h / 2, R = 44;
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke();
+  x.beginPath(); x.arc(cx, cy, 8, 0, 7); x.stroke();
+  let level = 'none', label = '傾きセンサーなし（できるだけ真上から）';
+  if (t) {
+    level = t.t < 2 ? 'ok' : t.t < 5 ? 'mid' : 'bad';
+    const col = { ok: '#2ecc71', mid: '#f5b800', bad: '#ff4d4d' }[level];
+    const bx = clamp(t.g * 4, -R + 10, R - 10), by = clamp(t.b * 4, -R + 10, R - 10);
+    x.beginPath(); x.arc(cx + bx, cy + by, 10, 0, 7); x.fillStyle = col; x.fill();
+    label = `傾き ${t.t.toFixed(1)}°  ${level === 'ok' ? '水平OK' : '緑になるまで水平に'}`;
+  }
+  x.fillStyle = '#fff'; x.fillText(label, cx, cy + R + 26); x.shadowBlur = 0;
+  $('camShot').dataset.level = level;
+  cam.raf = requestAnimationFrame(camLoop);
+}
+async function camCapture() {
+  if (!cam.track) return;
+  const tilt = cam.tilt ? cam.tilt.t : null;
+  let blob = null;
+  try {
+    if (window.ImageCapture) blob = await Promise.race([new ImageCapture(cam.track).takePhoto(), new Promise(r => setTimeout(() => r(null), 5000))]);
+  } catch (_) { blob = null; }
+  if (!blob) {
+    const v = $('camVideo'), c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    blob = await canvasToBlob(c, 'image/jpeg', 0.95);
+  }
+  closeCamera();
+  openMeasure(blob, tilt);
+}
+$('cameraMeasureBtn').addEventListener('click', openCamera);
+$('camShot').addEventListener('click', camCapture);
+$('camClose').addEventListener('click', closeCamera);
+$('camSheet').addEventListener('close', () => { if (cam.stream) closeCamera(); });
+$('camZoom').addEventListener('click', async () => {
+  cam.zoom = cam.zoom === 1 ? 2 : 1;
+  try { await cam.track.applyConstraints({ advanced: [{ zoom: cam.zoom }] }); } catch (_) {}
+  $('camZoom').textContent = cam.zoom === 1 ? '2倍にする' : '1倍に戻す';
+});
 $('paperPicker').addEventListener('click', () => openPicker('paper'));
 [pickSheet, $('exportSheet'), $('projSheet')].forEach(d => d.addEventListener('click', e => { if (e.target === d && !d.classList.contains('home') && !d.inert) d.close(); }));
 
@@ -1440,7 +1766,7 @@ if (!CAP && 'serviceWorker' in navigator && (location.protocol === 'https:' || l
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 // 検証用の窓口（画面には影響しない）
-window.__uchiwa = { st, prefs: () => prefs, buildPdf, encodeJpeg, paperDims, curUchiwa, loadImageFile, loadProject, store };
+window.__uchiwa = { st, prefs: () => prefs, buildPdf, encodeJpeg, paperDims, curUchiwa, loadImageFile, loadProject, store, ph };
 })();
 </script>
 </body>
