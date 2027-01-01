@@ -45,7 +45,9 @@ h1{font-size:17px;font-weight:700;margin:0;letter-spacing:.02em}
 #view{display:block;width:100%;height:100%;touch-action:none;outline:none}
 #view:focus-visible{outline:3px solid #8fb6ff;outline-offset:-3px}
 .legend{position:absolute;left:10px;top:8px;margin:0;font-size:13px;color:#e9e5de;pointer-events:none}
-.legend span{display:inline-block;width:18px;border-top:2px dashed #e9e5de;vertical-align:middle;margin-right:6px}
+.legend select{max-width:calc(100vw - 124px);pointer-events:auto;background:#282622;color:white;border:1px solid #aaa;border-radius:8px;padding:0 8px;height:44px;font:inherit}
+#proof{display:block;width:auto;height:auto;max-width:100%;max-height:26dvh;margin:auto;box-shadow:0 0 0 1px #aaa}
+#cutWarn{color:var(--warn);font-size:14px}
 .toggle-dim{position:absolute;right:8px;top:6px}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none}
 .empty > *{pointer-events:auto}
@@ -87,7 +89,7 @@ input[type=range]{flex:1;min-width:60px;accent-color:var(--accent);height:40px}
 .status .warn{color:var(--warn)}
 
 /* シート */
-dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:86dvh;border-radius:14px 14px 0 0;background:var(--deck);color:var(--ink);box-shadow:0 -4px 24px rgba(0,0,0,.25)}
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:min(100vw,560px);max-height:86dvh;border-radius:14px 14px 0 0;background:var(--deck);color:var(--ink);box-shadow:0 -4px 24px rgba(0,0,0,.25)}
 dialog.sheet::backdrop{background:rgba(20,18,16,.45)}
 dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
@@ -119,7 +121,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 .add-form label.wide{grid-column:1 / -1}
 .add-form input{min-height:44px;padding:0 10px;border:1px solid var(--field-line);border-radius:var(--r);background:var(--field);font-size:16px;color:var(--ink)}
 .add-form .btn{grid-column:1 / -1}
-.ex-body{padding:16px;display:grid;gap:14px}
+.ex-body{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .ex-body p{margin:0}
 .ex-summary{font-size:17px;font-weight:600}
 .check-row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
@@ -135,6 +137,16 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
   .deck{border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto}
   dialog.sheet{margin:auto;border-radius:14px}
 }
+@media(max-width:379px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .deck{min-width:0;overflow:auto}
+  .row{min-width:0;overflow-x:auto}
+  header{gap:4px;padding-inline:6px}
+  header .btn{padding-inline:6px;font-size:13px}
+  #projBtn{font-size:13px!important}
+  .ex-summary{font-size:15px}
+  .check-row{gap:6px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -149,7 +161,11 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 
   <main class="stage" id="stage">
     <canvas id="view" tabindex="0" aria-label="配置の確認画面。ドラッグで移動、2本指で拡大縮小と回転"></canvas>
-    <p class="legend"><span></span>印刷できる範囲</p>
+    <div class="legend"><select id="edge" aria-label="印刷の白フチ（四辺の目安）">
+      <option value="family">ファミマ・ローソン 約5mm</option>
+      <option value="seven">セブン 約5mm</option>
+      <option value="0">白フチなし</option>
+    </select></div>
     <button id="dimBtn" class="btn on-well toggle-dim" aria-pressed="true">外側を暗く</button>
     <div class="empty" id="empty">
       <button class="btn btn-primary" id="pickImgBtn">画像を選ぶ</button>
@@ -258,10 +274,13 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
   </form>
   <div class="sheet-body ex-body">
     <p class="ex-summary num" id="exSummary"></p>
+    <canvas id="proof" aria-label="白フチを含む印刷イメージ"></canvas>
+    <p id="cutWarn" hidden>うちわの一部が印刷範囲外です。用紙の位置やサイズを確認してください。</p>
     <label class="check-row"><input type="checkbox" id="guideChk">うちわの形の線も印刷する（切り取り用）</label>
     <div class="check-row"><input type="checkbox" id="inkChk" aria-label="インク節約"><label for="inkChk">インク節約：線から</label><input id="inkMm" type="number" inputmode="decimal" class="size-input num" min="0" max="200" style="width:64px;min-height:36px" aria-label="残す幅（mm）"><label for="inkChk">mm外は印刷しない</label></div>
     <div class="ex-actions">
-      <button class="btn btn-primary" id="shareBtn" disabled>共有・保存</button>
+      <button class="btn btn-primary" id="smash" hidden disabled>PrintSmashで開く</button>
+      <button class="btn btn-primary" id="shareBtn" disabled>PDFを共有</button>
       <button class="btn" id="dlBtn" disabled>ダウンロード</button>
     </div>
     <p id="exStatus" role="status"></p>
@@ -274,7 +293,10 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 'use strict';
 
 /* ---------- 定数 ---------- */
-const MARGIN = 5;                 // コンビニ複合機で印刷されない周囲の幅（約5mm）
+// 機種や給紙のずれに合わせて、実測した白フチ幅も選べるようにする。
+function marginMm() {
+  return ['family','seven'].includes(prefs.edge) ? 5 : Number(prefs.edge);
+}
 const CAP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // APK内で動いているか
 const MM2PT = 72 / 25.4;
 const PREF_KEY = 'uchiwa-warituke:v1';
@@ -314,6 +336,12 @@ function loadPrefs() {
   return JSON.parse(JSON.stringify(DEFAULT_PREFS));
 }
 let prefs = loadPrefs();
+const edge = document.getElementById('edge');
+for (let i = 1; i <= 18; i++) edge.add(new Option('白フチ ' + i/2 + 'mm', String(i/2)));
+edge.value = prefs.edge ?? 'family';
+if (!edge.value) edge.value = 'family';
+prefs.edge = edge.value;
+edge.onchange = () => { prefs.edge = edge.value; savePrefs(); changed(false); };
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} }
 
 const allUchiwa = () => [...UCHIWA_PRESETS, ...prefs.custom.uchiwa];
@@ -470,7 +498,7 @@ function fitView() {
   const b = bboxOf([...paperCorners(), ...corners(st.ut.x, st.ut.y, U.w, U.h, st.ut.rot), ...(st.img ? corners(st.it.x, st.it.y, st.it.w, imgH(), st.it.rot) : [])]);
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
   if (!cw || !ch) return;
-  const padTop = 36, pad = 24;
+  const padTop = 60, pad = 24;
   const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
   const s = Math.max(0.05, Math.min((cw - pad * 2) / bw, (ch - pad - padTop) / bh));
   st.view = { s, ox: (cw - bw * s) / 2 - b.x0 * s, oy: padTop + (ch - pad - padTop - bh * s) / 2 - b.y0 * s };
@@ -506,7 +534,7 @@ function render() {
   const PC = paperCorners();
   ctx.beginPath(); polyPath(ctx, PC, ID); ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill();
   if (st.img) {
-    ctx.save(); ctx.beginPath(); polyPath(ctx, PC, ID); ctx.clip();
+    ctx.save(); ctx.beginPath(); polyPath(ctx, paperCorners(marginMm()), ID); ctx.clip();
     if (prefs.ink) { ctx.beginPath(); polyPath(ctx, inkPoly(), ID); ctx.clip(); }
     drawImage(); ctx.restore();
   }
@@ -521,8 +549,13 @@ function render() {
     ctx.fillStyle = 'rgba(22,20,18,0.55)'; ctx.fill('evenodd'); ctx.restore();
   }
 
+  // 白フチは画面だけに重ねる。PDFには塗り足しを残して原寸を保つ。
+  if (marginMm()) {
+    ctx.beginPath(); polyPath(ctx, PC, ID); polyPath(ctx, paperCorners(marginMm()), ID);
+    ctx.fillStyle = '#fff'; ctx.fill('evenodd');
+  }
   // 印刷できる範囲（白の下敷き＋黒の点線で、どんな絵柄の上でも見える）
-  ctx.save(); ctx.beginPath(); polyPath(ctx, paperCorners(MARGIN), ID);
+  ctx.save(); ctx.beginPath(); polyPath(ctx, paperCorners(marginMm()), ID);
   ctx.lineWidth = 2.5 * px; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
   ctx.setLineDash([5 * px, 4 * px]); ctx.lineWidth = 1.2 * px; ctx.strokeStyle = '#222'; ctx.stroke();
   ctx.restore();
@@ -688,7 +721,7 @@ function fitImageToPaper() {
   const P = paperDims();
   const rel = Math.round((st.it.rot - st.pt.rot) / 90) * 90;
   st.it.rot = normAngle(st.pt.rot + rel);
-  st.it.w = containScale(P.w - 2 * MARGIN, P.h - 2 * MARGIN, rel);
+  st.it.w = containScale(P.w - 2 * marginMm(), P.h - 2 * marginMm(), rel);
   st.it.x = st.pt.x; st.it.y = st.pt.y;
 }
 function fitImageToUchiwa() {
@@ -711,6 +744,12 @@ function changed(final) {
   requestRender();
   updateControls();
   if (final) st.pdf = null;
+}
+// 回転した用紙の左上を原点に、切り取り線の外接範囲を調べる。
+function cutOutside() {
+  const P = paperDims(), m = marginMm(), T = makeT(st.ut);
+  const b = bboxOf(uchiwaGeom(curUchiwa()).paperPoly.map(q => toPaper(T(q))));
+  return b.x0 < m || b.y0 < m || b.x1 > P.w-m || b.y1 > P.h-m;
 }
 function updateControls() {
   const U = curUchiwa(), Pd = curPaperDef(), P = paperDims();
@@ -748,7 +787,9 @@ function updateControls() {
     out.push(`<span>画像 ${fmt(st.it.w)}×${fmt(h)}mm・${Math.round(dpi)}dpi</span>`);
     const b = bboxOf(corners(st.it.x, st.it.y, st.it.w, h, st.it.rot).map(toPaper));
     const e = 0.05;
-    if (b.x0 < MARGIN - e || b.y0 < MARGIN - e || b.x1 > P.w - MARGIN + e || b.y1 > P.h - MARGIN + e) {
+    if (cutOutside()) {
+      out.push('<span class="warn">▲ うちわが印刷範囲を超えています</span>');
+    } else if (b.x0 < marginMm() - e || b.y0 < marginMm() - e || b.x1 > P.w - marginMm() + e || b.y1 > P.h - marginMm() + e) {
       out.push('<span class="warn">▲ 画像の一部が印刷範囲の外</span>');
     }
   } else {
@@ -1101,13 +1142,40 @@ function pdfName() {
   const orient = prefs.orient === 'landscape' ? '横' : '縦';
   return `uchiwa_${curPaperDef().name}${orient}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.pdf`;
 }
+// 印刷機の余白で画像と切り取り線を一緒にクリップする。操作用の枠や骨は描かない。
+function drawProof() {
+  const c = $('proof'), P = paperDims(), m = marginMm(), scale = 900 / Math.max(P.w,P.h);
+  c.width = Math.round(P.w*scale); c.height = Math.round(P.h*scale);
+  const x = c.getContext('2d'), it = st.it, h = imgH();
+  x.scale(c.width/P.w,c.height/P.h);
+  x.fillStyle = '#fff'; x.fillRect(0,0,P.w,P.h);
+  x.beginPath(); x.rect(m,m,P.w-2*m,P.h-2*m); x.clip();
+  x.save();
+  if (prefs.ink) { x.beginPath(); polyPath(x,inkPoly(),toPaper); x.clip(); }
+  x.translate(...toPaper([it.x,it.y])); x.rotate(rad(it.rot-st.pt.rot));
+  x.drawImage(st.img.preview,-it.w/2,-h/2,it.w,h); x.restore();
+  if (prefs.guide) {
+    const G = uchiwaGeom(curUchiwa()), T = makeT(st.ut);
+    x.strokeStyle = '#8c8c8c'; x.lineWidth = 0.6/MM2PT; x.lineJoin = 'round';
+    for (const poly of [G.paperPoly,G.hole].filter(Boolean)) {
+      x.beginPath(); polyPath(x,poly,q => toPaper(T(q))); x.stroke();
+    }
+  }
+  $('cutWarn').hidden = !cutOutside();
+}
+let pdfRun = 0;
 async function preparePdf() {
+  const run = ++pdfRun;
+  st.pdf = null;
+  $('smash').hidden = !CAP; $('smash').disabled = true;
+  drawProof();
   const status = $('exStatus');
   $('shareBtn').disabled = true; $('dlBtn').disabled = true;
   status.textContent = 'PDFを作成中…';
   try {
     const P = paperDims();
     const jpeg = await encodeJpeg();
+    if (run !== pdfRun) return;
     const blob = buildPdf({ pageW: P.w, pageH: P.h, jpeg, guide: prefs.guide });
     const name = pdfName();
     const file = new File([blob], name, { type: 'application/pdf' });
@@ -1116,9 +1184,10 @@ async function preparePdf() {
     $('dlBtn').hidden = CAP;
     $('shareBtn').hidden = !canShare;
     $('dlBtn').className = canShare ? 'btn' : 'btn btn-primary';
-    $('shareBtn').disabled = false; $('dlBtn').disabled = false;
+    $('smash').disabled = false; $('shareBtn').disabled = false; $('dlBtn').disabled = false;
     status.textContent = `準備できました（${(blob.size / 1048576).toFixed(1)}MB）`;
   } catch (err) {
+    if (run !== pdfRun) return;
     status.textContent = 'PDFを作れませんでした。画像を小さくしてもう一度お試しください。';
   }
 }
@@ -1126,8 +1195,8 @@ $('pdfBtn').addEventListener('click', () => {
   if (!st.img) return;
   const P = paperDims(), Pd = curPaperDef();
   const orient = prefs.orient === 'landscape' ? '横' : '縦';
-  $('exSummary').textContent = `${Pd.name} ${orient}（${fmt(P.w)}×${fmt(P.h)}mm）・原寸`;
-  $('exNote').textContent = `コンビニのコピー機では、用紙サイズを「${Pd.name}」にして「原寸（等倍）」で印刷してください。「用紙に合わせる」を選ぶと大きさが変わります。紙の周囲約${MARGIN}mmは印刷されません。`;
+  $('exSummary').textContent = `${Pd.name} ${orient}（${fmt(P.w)}×${fmt(P.h)}mm）・白フチ${marginMm()}mm`;
+  $('exNote').textContent = `コンビニのコピー機では、用紙サイズを「${Pd.name}」にして「原寸（等倍）」で印刷してください。「用紙に合わせる」を選ぶと大きさが変わります。白フチは四辺約${marginMm()}mmの想定です。実際の幅は機種によって変わります。`;
   $('guideChk').checked = !!prefs.guide;
   $('inkChk').checked = !!prefs.ink; $('inkMm').value = prefs.inkMm;
   $('exportSheet').showModal();
@@ -1136,20 +1205,28 @@ $('pdfBtn').addEventListener('click', () => {
 $('guideChk').addEventListener('change', e => { prefs.guide = e.target.checked; savePrefs(); preparePdf(); });
 $('inkChk').addEventListener('change', e => { prefs.ink = e.target.checked; savePrefs(); requestRender(); preparePdf(); });
 $('inkMm').addEventListener('change', e => { prefs.inkMm = clamp(Number(e.target.value) || 0, 0, 200); e.target.value = prefs.inkMm; savePrefs(); requestRender(); if (prefs.ink) preparePdf(); });
-$('shareBtn').addEventListener('click', async () => {
+// Androidでは直接起動とOS共有に同じPDFを渡す。
+$('smash').onclick = () => sendPdf(true);
+$('shareBtn').onclick = () => sendPdf(false);
+async function sendPdf(direct) {
   if (!st.pdf) return;
   if (CAP) {
     try {
       const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(st.pdf.blob); });
       const { Filesystem, Share } = window.Capacitor.Plugins;
-      const w = await Filesystem.writeFile({ path: st.pdf.name, data: b64, directory: 'CACHE' });
+      const w = await Filesystem.writeFile({ path: "uchiwa-" + Date.now() + ".pdf", data: b64, directory: 'CACHE' });
+      if (direct) {
+        try { await window.Capacitor.Plugins.PrintSmash.open({ uri: w.uri }); }
+        catch { $('exStatus').textContent = 'PrintSmashを開けません。「PDFを共有」からアプリを選んでください。'; }
+        return;
+      }
       await Share.share({ title: st.pdf.name, files: [w.uri] });
     } catch (err) { if (!/cancel/i.test(String(err && err.message))) $('exStatus').textContent = '共有できませんでした：' + (err && err.message); }
     return;
   }
   try { await navigator.share({ files: [st.pdf.file], title: st.pdf.name }); }
   catch (err) { if (err && err.name !== 'AbortError') $('exStatus').textContent = '共有できませんでした。「ダウンロード」をお試しください。'; }
-});
+}
 $('dlBtn').addEventListener('click', () => {
   if (!st.pdf) return;
   const url = URL.createObjectURL(st.pdf.blob);
