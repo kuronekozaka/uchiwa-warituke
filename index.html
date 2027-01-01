@@ -106,6 +106,9 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
 .item[data-current="true"] .item-main{background:#f3e6eb}
 .icon-btn{width:48px;flex-shrink:0;border:0;background:transparent;font-size:20px;cursor:pointer;color:#8d877d}
 .icon-btn[aria-pressed="true"]{color:#c98a00}
+.startup-size{display:grid;place-items:center;width:48px;flex:none;cursor:pointer}
+.startup-size input{width:21px;height:21px;accent-color:var(--accent);cursor:pointer}
+@media(max-width:420px){#pickList .item-main{display:grid;grid-template-columns:18px 1fr;gap:1px 6px;padding:6px 0 6px 10px}#pickList .ck{grid-row:1/3}#pickList .dm{grid-column:2}}
 .del-btn{flex-shrink:0;border:0;background:transparent;font-size:13px;color:var(--ink-2);padding:0 12px;cursor:pointer}
 .diagram{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:12px 8px 8px;border-bottom:1px solid var(--line)}
 .fig{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid transparent;border-radius:10px;background:transparent;cursor:pointer}
@@ -223,6 +226,7 @@ dialog.sheet[open]{display:flex;flex-direction:column;animation:up .2s ease-out}
   </form>
   <div class="sheet-body">
     <div class="diagram" id="pickDiagram"></div>
+    <p class="group-title u-only">★ はお気に入り、● は起動時に使うサイズです。</p>
     <div id="pickList"></div>
     <details class="add" id="addBox">
       <summary>サイズを追加</summary>
@@ -319,7 +323,7 @@ const PAPER_PRESETS = [
 const DEFAULT_PREFS = {
   fav: { uchiwa: ['jumbo'], paper: ['A4'] },
   custom: { uchiwa: [], paper: [] },
-  uchiwaId: 'jumbo', paperId: 'A4', orient: 'landscape', dim: true, guide: false, ink: false, inkMm: 30,
+  defaultUchiwa: 'regular', paperId: 'A4', orient: 'landscape', dim: true, guide: false, ink: false, inkMm: 30,
 };
 
 /* ---------- 設定の保存 ---------- */
@@ -347,6 +351,9 @@ function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs
 
 const allUchiwa = () => [...UCHIWA_PRESETS, ...prefs.custom.uchiwa];
 const allPaper  = () => [...PAPER_PRESETS, ...prefs.custom.paper];
+// 起動時だけ既定を使う。編集や作品の読み込みでは既定を書き換えない。
+if (!allUchiwa().some(u => u.id === prefs.defaultUchiwa)) prefs.defaultUchiwa = 'regular';
+prefs.uchiwaId = prefs.defaultUchiwa;
 const curUchiwa = () => allUchiwa().find(u => u.id === prefs.uchiwaId) || UCHIWA_PRESETS[0];
 const curPaperDef = () => allPaper().find(p => p.id === prefs.paperId) || PAPER_PRESETS[0];
 function paperDims() {
@@ -978,6 +985,16 @@ function renderPickList() {
       star.textContent = isFav ? '★' : '☆';
       star.addEventListener('click', () => toggleFav(it.id));
       row.append(main, star);
+      if (pickKind === 'uchiwa') {
+        // ラジオボタンで1つだけ指定。現在の配置はそのまま残す。
+        const label = document.createElement('label'), radio = document.createElement('input');
+        label.className = 'startup-size';
+        radio.type = 'radio'; radio.name = 'defaultUchiwa';
+        radio.checked = it.id === prefs.defaultUchiwa;
+        radio.setAttribute('aria-label', it.name + 'を起動時に使う');
+        radio.onchange = () => { prefs.defaultUchiwa = it.id; savePrefs(); };
+        label.append(radio); row.append(label);
+      }
       if (it.custom) {
         const del = document.createElement('button');
         del.className = 'del-btn'; del.type = 'button'; del.textContent = '削除';
@@ -1009,7 +1026,10 @@ function deleteCustom(id) {
   if (!it || !confirm(`「${it.name}」を削除しますか？`)) return;
   prefs.custom[pickKind] = arr.filter(x => x.id !== id);
   prefs.fav[pickKind] = prefs.fav[pickKind].filter(x => x !== id);
-  if (pickKind === 'uchiwa' && prefs.uchiwaId === id) prefs.uchiwaId = UCHIWA_PRESETS[0].id;
+  if (pickKind === 'uchiwa') {
+    if (prefs.defaultUchiwa === id) prefs.defaultUchiwa = 'regular';
+    if (prefs.uchiwaId === id) prefs.uchiwaId = prefs.defaultUchiwa;
+  }
   if (pickKind === 'paper' && prefs.paperId === id) { changePaper(() => { prefs.paperId = PAPER_PRESETS[0].id; }); }
   savePrefs(); fitView(); changed(true); renderPickList();
 }
