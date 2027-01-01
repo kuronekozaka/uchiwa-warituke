@@ -602,7 +602,8 @@ canvas.addEventListener('pointerdown', e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   const p = localPt(e);
   pts.set(e.pointerId, p);
-  if (pts.size === 1 && st.target !== 'uchiwa') { st.target = pickTarget(p); updateControls(); }
+  // 画像の外を触ったら用紙へ。画像への切替はタップ（指1本・動かさない）のときだけ
+  if (pts.size === 1 && st.target !== 'uchiwa' && pickTarget(p) === 'paper') { st.target = 'paper'; updateControls(); }
   tap = pts.size === 1 ? { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), tgt: targetT(), snap: { ...targetT() } } : null;
   beginGesture();
 });
